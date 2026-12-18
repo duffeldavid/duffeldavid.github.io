@@ -138,7 +138,7 @@ function pintarYa() {
   $("#rango").textContent = rangoTxt(S.key);
   const esta = S.key === claveDe(domingoDe(new Date()));
   const dif = Math.round((deClave(S.key) - domingoDe(new Date())) / 864e5 / 7);
-  $("#notaSem").innerHTML = `${mesTxt(S.key)} · ${esta ? "esta semana" : `${dif > 0 ? "en " + dif : "hace " + -dif} semana${Math.abs(dif) > 1 ? "s" : ""} · <button type="button" id="irHoy">volver a hoy</button>`}`;
+  $("#notaSem").innerHTML = `<span>${mesTxt(S.key)}</span>${esta ? `<span class="chip-sem">Esta semana</span>` : `<span class="chip-sem otra">${dif > 0 ? "En " + dif : "Hace " + -dif} semana${Math.abs(dif) > 1 ? "s" : ""}</span><button type="button" id="irHoy">Volver a hoy</button>`}`;
   pintarFiltro(); pintarVista();
   if (S.vista === "equipo" && !$("#vEquipo").contains(document.activeElement)) pintarEquipo();
   if (S.vista === "enviar") programarImagen();
@@ -146,7 +146,7 @@ function pintarYa() {
 function pintarFiltro() {
   if (S.filtro !== "todas" && !sede(S.filtro)) S.filtro = "todas";
   const d = S.dia, dia = DIAS_L[d].toLowerCase();
-  const card = (id, nombre, color, bs, n) => `<button type="button" class="tcard" data-f="${esc(id)}" aria-pressed="${id === S.filtro}" style="--c:${esc(color)}"><b class="tc-nom">${esc(nombre)}</b><span class="tc-sub"><strong>${n}</strong> en turno · ${dia.slice(0, 3)}</span><span class="avs">${bs.slice(0, 5).map(b => `<i style="--c:${esc(colorDe(b))}">${esc(iniciales(b.nombre))}</i>`).join("")}${bs.length > 5 ? `<i class="mas">+${bs.length - 5}</i>` : ""}</span></button>`;
+  const card = (id, nombre, color, bs, n) => `<button type="button" class="tcard" data-f="${esc(id)}" aria-pressed="${id === S.filtro}" style="--c:${esc(color)}"><b class="tc-nom">${esc(nombre)}</b><span class="tc-sub"><strong>${n}</strong> en turno</span><span class="avs">${bs.slice(0, 5).map(b => `<i style="--c:${esc(colorDe(b))}">${esc(iniciales(b.nombre))}</i>`).join("")}${bs.length > 5 ? `<i class="mas">+${bs.length - 5}</i>` : ""}</span></button>`;
   $("#filtro").innerHTML = card("todas", "Todas", "#440303", S.bars, enTurnoDia(d).length) +
     sedes().map(s => card(s.id, s.nombre, s.color, S.bars.filter(b => b.grupo === s.id), enTurnoDia(d, s.id).length)).join("");
 }
@@ -184,7 +184,7 @@ function pintarMovil() {
   const enTurno = i => S.bars.filter(b => { const c = celda(b.id, i); return c?.t === "w" && (S.filtro === "todas" || c.sede === S.filtro); }).length;
   v.innerHTML = `<div class="mdias" id="mdias">${SEMANA.map(i => { const f = fechaDe(i); return `<button type="button" data-dia="${i}" aria-pressed="${i === d}" class="${claveDe(f) === hoy ? "hoy" : ""}"><small>${DIAS[i]}</small><b>${f.getDate()}</b><i>${enTurno(i) || ""}</i></button>`; }).join("")}</div>
     <div class="mtit"><h2>${DIAS_L[d]} ${fechaDe(d).getDate()}</h2><span>${enTurno(d)} en turno</span></div>
-    <div class="mlista" id="mlista">${gs.length ? gs.map(g => { const n = g.bars.filter(b => { const c = celda(b.id, d); return c?.t === "w"; }).length; return `<section class="mg" style="--c:${esc(g.color || "#D6C29C")}"><header class="mgcab"><b>${esc(g.nombre)}</b><span>${g.bars.length} barista${g.bars.length === 1 ? "" : "s"} · <strong>${n}</strong> en turno</span></header><div class="mcard">${g.bars.map(b => htmlFila(b, d)).join("")}</div>${n ? `<div class="escala"><span>5:00</span><span>12:00</span><span>17:00</span><span>23:00</span></div>` : ""}</section>`; }).join("") : `<div class="vacio"><b>Nadie en esta tienda</b>Ningún barista trabaja en ella esta semana.</div>`}</div>`;
+    <div class="mlista" id="mlista">${gs.length ? gs.map(g => { const n = g.bars.filter(b => { const c = celda(b.id, d); return c?.t === "w"; }).length; return `<section class="mg" style="--c:${esc(g.color || "#D6C29C")}"><header class="mgcab"><b>${esc(g.nombre)}</b><span><strong>${n}</strong> de ${g.bars.length} en turno</span></header><div class="mcard">${g.bars.map(b => htmlFila(b, d)).join("")}</div>${n ? `<div class="escala"><span>5:00</span><span>12:00</span><span>17:00</span><span>23:00</span></div>` : ""}</section>`; }).join("") : `<div class="vacio"><b>Nadie en esta tienda</b>Ningún barista trabaja en ella esta semana.</div>`}</div>`;
 }
 function pintarTabla() {
   const gs = grupos(), v = $("#vista"), hoy = claveDe(new Date());
@@ -211,55 +211,68 @@ function confirmar(tit, txt, si, cb) {
   });
 }
 function abrirDia(bid, d) {
-  const b = barista(bid), c0 = celda(bid, d), f = fechaDe(d);
-  const st = { modo: c0?.t === "desc" ? "desc" : "w", sede: c0?.sede || sedePara(b, d), tramos: structuredClone(c0?.t === "w" && c0.tramos?.length ? c0.tramos : [{ ini: "", fin: "" }]), nota: c0?.nota || "", copiar: new Set() };
+  const b = barista(bid), c0 = celda(bid, d), f = fechaDe(d), rot = !sede(b.grupo);
+  const st = { dias: new Set([d]), sede: c0?.t === "w" ? c0.sede : sedePara(b, d), otro: false, verTienda: rot, mas: false,
+    tramos: structuredClone(c0?.t === "w" && c0.tramos?.length ? c0.tramos : [{ ini: "", fin: "" }]), nota: c0?.nota || "" };
+  const actual = p => c0?.t === "w" && JSON.stringify(c0.tramos) === JSON.stringify(p.tramos);
   const leer = () => { $$("#hoja [data-ti]").forEach(inp => { const [i, k] = inp.dataset.ti.split("."); if (st.tramos[i]) st.tramos[i][k] = inp.value; }); const n = $("#hNota"); if (n) st.nota = n.value.trim(); };
-  const total = () => st.tramos.reduce((n, t) => n + duracion(t.ini, t.fin), 0);
+  const aplicar = c => {
+    if (c?.t === "w" && st.nota) c.nota = st.nota;
+    const dias = [...st.dias].sort(); cerrar();
+    asignarVarias(dias.map(i => [bid, i, c]), `${c?.t === "desc" ? "Descanso" : "Horario"} de ${b.nombre.split(" ")[0]} ${dias.length > 1 ? `listo para ${dias.length} días` : `listo para el ${DIAS_L[d].toLowerCase()}`}`);
+  };
+  const s0 = () => sede(st.sede);
   const dibujar = () => {
     const y = $("#hoja").scrollTop;
-    abrir(`<h2 id="hojaTit">${esc(b.nombre)}</h2><p class="sub">${DIAS_L[d]} ${f.getDate()} de ${MESES_L[f.getMonth()]} · <button type="button" class="link" data-acc="semana" style="padding:0;font-size:14px">ver su semana</button></p>
-      <div class="seg2"><button type="button" data-m="w" aria-pressed="${st.modo === "w"}">Trabaja</button><button type="button" data-m="desc" aria-pressed="${st.modo === "desc"}">Descanso</button></div>
-      ${st.modo === "w" ? `
-      <span class="lbl">Tienda</span><div class="pills">${sedes().map(s => `<button type="button" class="pill" data-s="${esc(s.id)}" aria-pressed="${st.sede === s.id}"><i style="background:${esc(s.color)}"></i>${esc(s.nombre)}</button>`).join("")}</div>
-      ${plantillas().length ? `<span class="lbl">Horario rápido</span><div class="pills">${plantillas().map(p => `<button type="button" class="pill" data-p="${esc(p.id)}">${esc(p.nombre)} <small>${p.tramos.map(t => `${hh(t.ini)}–${hh(t.fin)}`).join(" · ")}</small></button>`).join("")}</div>` : ""}
-      <div class="tramos"><div class="tcab"><span></span><span class="lbl">Entrada</span><span class="lbl">Salida</span><span></span></div>
-        ${st.tramos.map((t, i) => `<div class="tramo"><span class="tn">${i + 1}</span><input class="campo" type="time" data-ti="${i}.ini" value="${esc(t.ini)}" aria-label="Entrada ${i + 1}"><input class="campo" type="time" data-ti="${i}.fin" value="${esc(t.fin)}" aria-label="Salida ${i + 1}">${i ? `<button type="button" class="x" data-acc="sinT2" aria-label="Quitar segundo tramo">✕</button>` : "<span></span>"}</div>`).join("")}
-        ${st.tramos.length < 2 ? `<button type="button" class="link" data-acc="t2">+ Partir el turno (segundo tramo)</button>` : ""}
-        <p class="total" id="hTotal">${fmtHoras(total())} h este día</p></div>
-      <span class="lbl">Nota <span style="font-weight:400">(opcional)</span></span><input class="campo" id="hNota" maxlength="40" placeholder="Ej.: abre caja" value="${esc(st.nota)}">` : ""}
-      ${c0 ? `<span class="lbl">Mover este día a</span><div class="diasc">${SEMANA.map(i => `<button type="button" class="mv" data-mv="${i}"${i === d ? " disabled" : ""}>${DIAS[i]}</button>`).join("")}</div>` : ""}
-      <span class="lbl">Aplicar también a</span><div class="diasc">${SEMANA.map(i => `<button type="button" data-c="${i}" aria-pressed="${i === d || st.copiar.has(i)}"${i === d ? " disabled" : ""}>${DIAS[i]}</button>`).join("")}</div>
-      <div class="pie">${c0 ? `<button type="button" class="btn" data-acc="vaciar">Vaciar día</button>` : `<button type="button" class="btn" data-acc="cerrar">Cancelar</button>`}<button type="button" class="btn pri" data-acc="ok">Listo</button></div>`, e => {
+    abrir(`<div class="fcab"><span class="av grande" style="--c:${esc(colorDe(b))}">${esc(iniciales(b.nombre))}</span><div><h2 id="hojaTit">${esc(b.nombre)}</h2><p class="sub" style="margin:0">${DIAS_L[d]} ${f.getDate()} de ${MESES_L[f.getMonth()]}</p></div><button type="button" class="cerrarx" data-acc="cerrar" aria-label="Cerrar">✕</button></div>
+
+      <div class="paso1"><span class="lbl2">Días</span><div class="diasr">${SEMANA.map(i => `<button type="button" data-c="${i}" aria-pressed="${st.dias.has(i)}"><small>${DIAS[i].slice(0, 1)}</small>${fechaDe(i).getDate()}</button>`).join("")}</div>
+        <button type="button" class="link chico" data-acc="todos">${st.dias.size === 7 ? "Solo este día" : "Toda la semana"}</button></div>
+
+      <div class="tienda1" style="--c:${esc(s0()?.color || "#D6C29C")}">${st.verTienda ? `<span class="lbl2">Tienda</span><div class="tiendasg">${sedes().map(s => `<button type="button" data-s="${esc(s.id)}" aria-pressed="${st.sede === s.id}" style="--c:${esc(s.color)}">${esc(s.nombre)}</button>`).join("")}</div>`
+        : `<span class="tlinea"><i></i>${esc(s0()?.nombre || "Sin tienda")}</span><button type="button" class="link chico" data-acc="tienda">Cambiar tienda</button>`}</div>
+
+      ${st.otro ? `<div class="otro"><span class="lbl2">Otro horario</span>
+          ${st.tramos.map((t, i) => `<div class="tramo"><input class="campo" type="time" data-ti="${i}.ini" value="${esc(t.ini)}" aria-label="Entrada ${i + 1}"><span class="flechita">→</span><input class="campo" type="time" data-ti="${i}.fin" value="${esc(t.fin)}" aria-label="Salida ${i + 1}">${i ? `<button type="button" class="x" data-acc="sinT2" aria-label="Quitar">✕</button>` : `<span></span>`}</div>`).join("")}
+          ${st.tramos.length < 2 ? `<button type="button" class="link chico" data-acc="t2">+ Partir el turno</button>` : ""}
+          <p class="total" id="hTotal">${fmtHoras(st.tramos.reduce((n, t) => n + duracion(t.ini, t.fin), 0))} h</p>
+          <div class="pie" style="margin-top:12px"><button type="button" class="btn" data-acc="volver">Volver</button><button type="button" class="btn pri" data-acc="ok">Guardar</button></div></div>`
+      : `<span class="lbl2">Horario</span><div class="fichas">${plantillas().map(p => `<button type="button" class="ficha${actual(p) ? " act" : ""}" data-p="${esc(p.id)}" style="--c:${esc(s0()?.color || "#D6C29C")}"><b>${esc(p.nombre)}</b>${p.tramos.map(t => `<span>${hh(t.ini)} – ${hh(t.fin)}</span>`).join("")}</button>`).join("")}
+          <button type="button" class="ficha descf${c0?.t === "desc" ? " act" : ""}" data-acc="desc"><b>Descanso</b><span>Día libre</span></button>
+          <button type="button" class="ficha otrof" data-acc="otro"><b>Otro horario</b><span>Escribir horas</span></button></div>`}
+
+      <button type="button" class="link chico mas-op" data-acc="mas">${st.mas ? "Menos opciones" : "Más opciones"}</button>
+      ${st.mas ? `<div class="masop"><span class="lbl2">Nota</span><input class="campo" id="hNota" maxlength="40" placeholder="Ej.: abre caja" value="${esc(st.nota)}">
+        ${c0 ? `<span class="lbl2">Mover este día a</span><div class="diasr chicos">${SEMANA.map(i => `<button type="button" data-mv="${i}"${i === d ? " disabled" : ""}><small>${DIAS[i].slice(0, 1)}</small>${fechaDe(i).getDate()}</button>`).join("")}</div>
+        <button type="button" class="btn vaciarb" data-acc="vaciar">Vaciar ${DIAS_L[d].toLowerCase()}</button>` : ""}
+        <button type="button" class="link chico" data-acc="semana">Ver la semana de ${esc(b.nombre.split(" ")[0])}</button></div>` : ""}`, e => {
       const q = e.target.closest("button"); if (!q) return;
       leer();
-      if (q.dataset.m) { st.modo = q.dataset.m; return dibujar(); }
-      if (q.dataset.s) { st.sede = q.dataset.s; return dibujar(); }
-      if (q.dataset.p) { const p = plantillas().find(x => x.id === q.dataset.p); st.tramos = structuredClone(p.tramos); return dibujar(); }
+      if (q.dataset.c) { const i = Number(q.dataset.c); if (i === d) return; st.dias.has(i) ? st.dias.delete(i) : st.dias.add(i); return dibujar(); }
+      if (q.dataset.s) { st.sede = q.dataset.s; st.verTienda = rot; return dibujar(); }
+      if (q.dataset.p) { const p = plantillas().find(x => x.id === q.dataset.p); return aplicar({ t: "w", sede: st.sede, tramos: structuredClone(p.tramos) }); }
       if (q.dataset.mv) { const d1 = Number(q.dataset.mv); cerrar(); return asignarVarias([[bid, d, celda(bid, d1)], [bid, d1, celda(bid, d)]], `${DIAS_L[d]} pasó al ${DIAS_L[d1].toLowerCase()}`); }
-      if (q.dataset.c) { const i = Number(q.dataset.c); st.copiar.has(i) ? st.copiar.delete(i) : st.copiar.add(i); return dibujar(); }
       const a = q.dataset.acc;
+      if (a === "cerrar") return cerrar();
+      if (a === "todos") { st.dias = st.dias.size === 7 ? new Set([d]) : new Set(SEMANA); return dibujar(); }
+      if (a === "tienda") { st.verTienda = true; return dibujar(); }
+      if (a === "desc") return aplicar({ t: "desc" });
+      if (a === "otro") { st.otro = true; dibujar(); return MOVIL.matches || $("#hoja [data-ti='0.ini']")?.focus(); }
+      if (a === "volver") { st.otro = false; return dibujar(); }
       if (a === "t2") { st.tramos.push({ ini: "", fin: "" }); return dibujar(); }
       if (a === "sinT2") { st.tramos = st.tramos.slice(0, 1); return dibujar(); }
-      if (a === "cerrar") return cerrar();
+      if (a === "mas") { st.mas = !st.mas; return dibujar(); }
       if (a === "semana") { cerrar(); return setTimeout(() => abrirSemana(bid), 60); }
       if (a === "vaciar") { cerrar(); return asignarVarias([[bid, d, null]], `${DIAS_L[d]} vacío`); }
       if (a === "ok") {
-        let c;
-        if (st.modo === "desc") c = { t: "desc" };
-        else {
-          const tr = st.tramos.filter(t => t.ini && t.fin);
-          if (!tr.length) { $("#hTotal").textContent = "Escribe la entrada y la salida"; $("#hTotal").classList.add("mal"); return; }
-          c = { t: "w", sede: st.sede, tramos: tr }; if (st.nota) c.nota = st.nota;
-        }
-        cerrar();
-        const dias = [d, ...st.copiar];
-        asignarVarias(dias.map(i => [bid, i, c]), dias.length > 1 ? `Aplicado a ${dias.length} días` : "Horario puesto");
+        const tr = st.tramos.filter(t => t.ini && t.fin);
+        if (!tr.length) { $("#hTotal").textContent = "Escribe la entrada y la salida"; $("#hTotal").classList.add("mal"); return; }
+        return aplicar({ t: "w", sede: st.sede, tramos: tr });
       }
     });
     $("#hoja").scrollTop = y;
   };
   dibujar();
-  if (!MOVIL.matches) setTimeout(() => (st.modo === "w" && !st.tramos[0].ini ? $("#hoja [data-ti='0.ini']") : $("#hoja [data-acc=ok]"))?.focus({ preventScroll: true }), 60);
 }
 let hy0 = null;
 $("#hoja").addEventListener("touchstart", e => { const h = $("#hoja"); if (h.scrollTop > 0 || e.target.closest("input,textarea")) return; hy0 = e.touches[0].clientY; }, { passive: true });
@@ -269,7 +282,7 @@ $("#capa").addEventListener("click", e => { if (e.target.id === "capa") return c
 $("#capa").addEventListener("input", e => {
   if (!e.target.dataset.ti) return;
   let n = 0; $$("#hoja .tramo").forEach(r => { const [a, b] = $$("input", r).map(x => x.value); n += duracion(a, b); });
-  const t = $("#hTotal"); if (t) { t.textContent = `${fmtHoras(n)} h este día`; t.classList.remove("mal"); }
+  const t = $("#hTotal"); if (t) { t.textContent = `${fmtHoras(n)} h`; t.classList.remove("mal"); }
 });
 $("#capa").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("input")) { e.preventDefault(); $("#hoja [data-acc=ok], #hoja [data-acc=si], #hoja [data-acc=crear]")?.click(); } });
 addEventListener("keydown", e => { if (e.key === "Escape") cerrar(); });
@@ -281,9 +294,9 @@ function textoBarista(b) {
 function abrirSemana(bid) {
   const b = barista(bid), h = horasDe(bid), L = limite(), pct = Math.min(1, h.h / L), est = h.h > L + .05 ? "pasa" : Math.abs(h.h - L) < .05 ? "ok" : "";
   const R0 = 26, C = 2 * Math.PI * R0;
-  abrir(`<div class="semcab" style="--c:${esc(colorDe(b))}"><span class="av grande">${esc(iniciales(b.nombre))}</span><div><h2 id="hojaTit">${esc(b.nombre)}</h2><p class="sub" style="margin:0">${sede(b.grupo)?.nombre || "Rotante"} · semana ${rangoTxt(S.key)}</p></div>
+  abrir(`<div class="semcab" style="--c:${esc(colorDe(b))}"><span class="av grande">${esc(iniciales(b.nombre))}</span><div><h2 id="hojaTit">${esc(b.nombre)}</h2><p class="sub" style="margin:0">${sede(b.grupo)?.nombre || "Rotante"}, semana del ${rangoTxt(S.key)}</p></div>
       <svg class="anillo ${est}" viewBox="0 0 64 64"><circle cx="32" cy="32" r="${R0}"/><circle cx="32" cy="32" r="${R0}" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - pct)}"/><text x="32" y="31">${fmtHoras(h.h)}</text><text x="32" y="44" class="t2">de ${L} h</text></svg></div>
-    <div class="semlista">${SEMANA.map(i => { const c = celda(bid, i), f = fechaDe(i), s = sede(c?.sede); return `<button type="button" class="semd" data-b="${esc(bid)}" data-d="${i}" style="--c:${esc(s?.color || "#D6C29C")}"><span class="sd"><small>${DIAS[i]}</small><b>${f.getDate()}</b></span><span class="sx">${!c ? `<em>Sin asignar</em>` : c.t === "desc" ? `<span class="descm">Descanso</span>` : `<b>${c.tramos.map(t => `${hh(t.ini)} – ${hh(t.fin)}`).join("<br>")}</b><small><i></i>${esc(s?.nombre || "")} · ${fmtHoras(horasCelda(c))} h</small>`}</span>${c?.t === "w" ? lineaTiempo(c) : ""}</button>`; }).join("")}</div>
+    <div class="semlista">${SEMANA.map(i => { const c = celda(bid, i), f = fechaDe(i), s = sede(c?.sede); return `<button type="button" class="semd" data-b="${esc(bid)}" data-d="${i}" style="--c:${esc(s?.color || "#D6C29C")}"><span class="sd"><small>${DIAS[i]}</small><b>${f.getDate()}</b></span><span class="sx">${!c ? `<em>Sin asignar</em>` : c.t === "desc" ? `<span class="descm">Descanso</span>` : `<b>${c.tramos.map(t => `${hh(t.ini)} – ${hh(t.fin)}`).join("<br>")}</b><small><i></i>${esc(s?.nombre || "")}, ${fmtHoras(horasCelda(c))} h</small>`}</span>${c?.t === "w" ? lineaTiempo(c) : ""}</button>`; }).join("")}</div>
     <div class="pie"><a class="btn" href="https://wa.me/?text=${encodeURIComponent(textoBarista(b))}" target="_blank" rel="noopener">Enviarle su horario</a><button type="button" class="btn pri" data-acc="cerrar">Listo</button></div>`, e => {
     const q = e.target.closest("button"); if (!q) return;
     if (q.dataset.acc === "cerrar") return cerrar();
