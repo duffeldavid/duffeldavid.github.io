@@ -502,6 +502,7 @@ table.sis{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeri
 
 <script>
 (() => {
+  const API_CLAVE = (location.hostname === "localhost" || location.hostname === "127.0.0.1") ? "http://localhost:8787/api/estado" : "https://horarios-forestal.duff-music.workers.dev/api/estado";
   const acc = document.getElementById("acceso"), card = document.getElementById("accCard"), inp = document.getElementById("claveIn"), msg = document.getElementById("accMsg");
   const abrir = () => { document.body.classList.remove("bloqueado"); acc.classList.add("fuera"); };
   if (sessionStorage.getItem("hf-clave")) { abrir(); return; }
@@ -517,11 +518,11 @@ table.sis{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeri
     msg.textContent = "Verificando…";
     try {
       // La clave se revisa en el servidor (Worker); aquí no queda guardada en el código
-      const r = await fetch(API, { cache: "no-store", headers: { "x-clave": clave } });
+      const r = await fetch(API_CLAVE, { cache: "no-store", headers: { "x-clave": clave } });
       if (r.status === 401) return fallo("Clave incorrecta");
       if (!r.ok) throw new Error(r.status);
       sessionStorage.setItem("hf-clave", clave); msg.textContent = ""; abrir();
-      if (typeof cargarNube === "function") cargarNube();
+      if (typeof cargarNube === "function") cargarNube(); else location.reload();
     } catch (err) { fallo("Sin conexión. Intenta de nuevo"); }
   });
 })();
