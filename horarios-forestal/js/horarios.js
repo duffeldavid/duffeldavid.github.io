@@ -535,17 +535,21 @@ const cargarFuentes = () => fuentesOk ||= Promise.all([`900 30px ${LATO}`, `700 
 async function dibujarImagen(fs) {
   await cargarFuentes();
   const gs = grupos(fs), filas = gs.reduce((n, g) => n + g.bars.length, 0);
-  const W = 2000, pad = 50, bW = 330, xW = 150, colW = (W - pad * 2 - bW - xW) / 14, filaH = 88, bandH = 84, top = 250, HDR = 112;
+  const W = 2000, pad = 50, bW = 330, xW = 150, colW = (W - pad * 2 - bW - xW) / 14, filaH = 88, bandH = 84, top = 300, HDR = 112;
   const x0 = pad + bW, xH = W - pad - xW;
   const H = top + HDR + gs.length * bandH + Math.max(1, filas) * filaH + 130;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d");
   c.fillStyle = "#FFFCF0"; c.fillRect(0, 0, W, H);
-  logoCanvas(c, pad, 46, 260, VINO);
-  c.fillStyle = VINO; c.textBaseline = "alphabetic"; c.textAlign = "left";
-  c.font = `900 92px ${LATO}`; c.fillText("Horarios", pad + 300, 150);
-  c.font = `900 46px ${LATO}`; c.fillText(("Semana " + rangoTxt(S.key, true)).toUpperCase(), pad + 300, 205);
-  c.textAlign = "right"; c.font = `700 28px ${LATO}`; c.fillText(fs === "todas" ? "Todas las tiendas" : sede(fs)?.nombre || "", W - pad, 150);
-  c.font = `400 22px ${LATO}`; c.fillStyle = "rgba(68,3,3,.7)"; c.fillText("Los horarios están sujetos a cambios según las necesidades.", W - pad, 195);
+  logoCanvas(c, pad, 40, 200, VINO);
+  c.textBaseline = "alphabetic";
+  c.textAlign = "left"; c.fillStyle = VINO; c.font = `900 110px ${LATO}`; c.fillText("Horarios", pad - 4, 205);
+  c.font = `700 30px ${LATO}`; c.fillStyle = "rgba(68,3,3,.78)"; c.fillText(("Semana " + rangoTxt(S.key, true)).toUpperCase(), pad, 252);
+  const tienda = fs === "todas" ? "Todas las tiendas" : sede(fs)?.nombre || "";
+  c.font = `700 24px ${LATO}`; const tw = c.measureText(tienda).width, pw = tw + 48;
+  c.fillStyle = VINO; rr(c, W - pad - pw, 56, pw, 54, 27); c.fill();
+  c.fillStyle = CREMA; c.textAlign = "center"; c.fillText(tienda, W - pad - pw / 2, 91);
+  c.textAlign = "right"; c.font = `italic 400 22px ${LATO}`; c.fillStyle = "rgba(68,3,3,.65)"; c.fillText("Los horarios están sujetos a cambios según las necesidades.", W - pad, 158);
+  c.fillStyle = "rgba(68,3,3,.15)"; c.fillRect(pad, 280, W - pad * 2, 2);
   // cabecera de la semana
   let y = top;
   c.fillStyle = "rgba(255,255,255,.55)"; rr(c, pad, y, W - pad * 2, HDR, 18); c.fill();
