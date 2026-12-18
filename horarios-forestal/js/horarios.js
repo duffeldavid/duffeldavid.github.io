@@ -185,7 +185,15 @@ function lineaTiempo(c) {
 
 // ── Pintado ──
 let rafP = 0;
-function pintar() { cancelAnimationFrame(rafP); rafP = requestAnimationFrame(pintarYa); }
+function ajustarLideres() {
+  $$(".nom.largo,.mn.largo").forEach(e => e.classList.remove("largo"));
+  $$(".nomb .rolt, .mn .rolt").forEach(r => {
+    const nn = r.parentElement?.querySelector(".nn"), caja = r.closest("th.nom") || r.closest(".mn");
+    if (nn && caja && nn.scrollWidth > nn.clientWidth + 1) caja.classList.add("largo");
+  });
+}
+function pintar() { cancelAnimationFrame(rafP); rafP = requestAnimationFrame(() => { pintarYa(); ajustarLideres(); }); }
+window.addEventListener("resize", () => { clearTimeout(window._ajL); window._ajL = setTimeout(ajustarLideres, 120); });
 function pintarYa() {
   $("#rango").textContent = rangoTxt(S.key);
   const esta = S.key === claveDe(domingoDe(new Date()));
@@ -605,8 +613,19 @@ async function dibujarImagen(fs) {
       const ini = b.nombre.split(" ").filter(Boolean).slice(0, 2).map(p => p[0]).join("").toUpperCase();
       c.fillStyle = mezcla(col, CREMA, .6); c.beginPath(); c.arc(pad + 56, cy, 26, 0, 7); c.fill();
       c.fillStyle = VINO; c.textAlign = "center"; c.font = `900 19px ${LATO}`; c.fillText(ini, pad + 56, cy + 7);
-      c.textAlign = "left"; c.fillStyle = VINO; c.font = `900 26px ${LATO}`; const pal = b.nombre.split(" "), maxN = b.rol === "lider" ? bW - 200 : bW - 170; let l1 = b.nombre, l2 = ""; if (c.measureText(l1).width > maxN && pal.length > 1) { let k = pal.length - 1; while (k > 1 && c.measureText(pal.slice(0, k).join(" ")).width > maxN) k--; l1 = pal.slice(0, k).join(" "); l2 = pal.slice(k).join(" "); } let nom = l1; while (c.measureText(nom).width > maxN && nom.length > 1) nom = nom.slice(0, -1); if (nom !== l1) nom = nom.trimEnd() + "…"; const nl2 = l2 ? (c.measureText(l2).width > maxN ? l2.slice(0, 18).trimEnd() + "…" : l2) : ""; c.fillText(nom, pad + 96, l2 ? cy - 2 : cy + 9); if (nl2) { c.fillText(nl2, pad + 96, cy + 22); }
-      if (b.rol === "lider") { c.font = `800 15px ${LATO}`; const lt = "Líder", lw = c.measureText(lt).width, lx = pad + bW - 12 - (lw + 22), ly = yy + 10; vidrio(c, lx, ly, lw + 22, 26, 13); c.fillStyle = "#FFFFFF"; c.fillText(lt, lx + 11, ly + 18); }
+      c.textAlign = "left"; c.fillStyle = VINO; c.font = `900 22px ${LATO}`;
+      const anchoFull = c.measureText(b.nombre).width, lider = b.rol === "lider";
+      c.font = `800 15px ${LATO}`; const ltw = c.measureText("Líder").width, pw = ltw + 22;
+      c.font = `900 22px ${LATO}`;
+      const enLinea = lider && anchoFull + 12 + pw <= bW - 106;
+      let nom = b.nombre, trunc = false;
+      while (c.measureText(nom).width > bW - 106 && nom.length > 1) { nom = nom.slice(0, -1); trunc = true; }
+      if (trunc) nom = nom.trimEnd() + "…";
+      c.fillText(nom, pad + 96, cy + 9);
+      if (lider) {
+        const lx = enLinea ? pad + 96 + anchoFull + 12 : pad + bW - 12 - pw, ly = enLinea ? cy - 13 : yy + 10;
+        vidrio(c, lx, ly, pw, 26, 13); c.font = `800 15px ${LATO}`; c.fillStyle = "#FFFFFF"; c.fillText("Líder", lx + 11, ly + 18);
+      }
       SEMANA.forEach(i => {
         const cel = celda(b.id, i), x = x0 + colW * 2 * i;
         if (!cel) return;
