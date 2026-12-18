@@ -320,7 +320,7 @@ function abrirDia(bid, d) {
       leer();
       if (q.dataset.c) { const i = Number(q.dataset.c); if (i === d) return; st.dias.has(i) ? st.dias.delete(i) : st.dias.add(i); return dibujar(); }
       if (q.dataset.s) { st.sede = q.dataset.s; st.verTienda = rot; return dibujar(); }
-      if (q.dataset.p) { const p = plantillas().find(x => x.id === q.dataset.p); return aplicar({ t: "w", sede: st.sede, tramos: structuredClone(p.tramos) }); }
+      if (q.dataset.p) { const p = plantillas().find(x => x.id === q.dataset.p); st.tramos = structuredClone(p.tramos); st.otro = true; dibujar(); return MOVIL.matches || $("#hoja [data-ti='0.ini']")?.focus(); }
       if (q.dataset.mv) { const d1 = Number(q.dataset.mv); cerrar(); return asignarVarias([[bid, d, celda(bid, d1)], [bid, d1, celda(bid, d)]], `${DIAS_L[d]} pasó al ${DIAS_L[d1].toLowerCase()}`); }
       const a = q.dataset.acc;
       if (a === "cerrar") return cerrar();
