@@ -65,6 +65,8 @@ let local = null, pend = false, recuperado = false;
 const API = (location.hostname === "localhost" || location.hostname === "127.0.0.1")
   ? "http://localhost:8787/api/estado"
   : "https://horarios-forestal.duff-music.workers.dev/api/estado";
+const cab = () => ({ "x-clave": sessionStorage.getItem("hf-clave") || "" });
+const sinClave = () => { sessionStorage.removeItem("hf-clave"); location.reload(); };
 let V = 0, nube = false, guardando = false;
 function porDefecto() {
   const sedes = [
@@ -100,7 +102,8 @@ function enlazar() { S.cfg = local.cfg; S.bars = local.bars; local.sem[S.key] = 
 function cambio() { pend = true; try { localStorage.setItem(LSB, JSON.stringify(local)); } catch (e) {} pintarGuardar(); }
 async function cargarNube() {
   try {
-    const r = await fetch(API, { cache: "no-store" });
+    const r = await fetch(API, { cache: "no-store", headers: cab() });
+    if (r.status === 401) return sinClave();
     if (!r.ok) throw new Error(r.status);
     const j = await r.json(); V = j.v || 0; nube = true;
     if (!pend) {
@@ -115,8 +118,9 @@ async function guardarFirme() {
   try { localStorage.setItem(LS, JSON.stringify(local)); } catch (e) {}
   guardando = true; pintarGuardar();
   try {
-    const r = await fetch(API, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ v: V, d: local }) });
+    const r = await fetch(API, { method: "PUT", headers: { "content-type": "application/json", ...cab() }, body: JSON.stringify({ v: V, d: local }) });
     if (r.status === 409) return conflicto();
+    if (r.status === 401) return sinClave();
     if (!r.ok) throw new Error(r.status);
     const j = await r.json(); V = j.v; nube = true; pend = false;
     try { localStorage.removeItem(LSB); } catch (e) {}
@@ -130,7 +134,7 @@ async function conflicto() {
   const mia = local;
   try { localStorage.setItem(LSB, JSON.stringify(mia)); } catch (e) {}
   try {
-    const r = await fetch(API, { cache: "no-store" }); const j = await r.json();
+    const r = await fetch(API, { cache: "no-store", headers: cab() }); const j = await r.json();
     V = j.v; local = j.d?.cfg ? j.d : porDefecto(); pend = false; nube = true;
     enlazar(); pintarEquipo(); pintar();
     aviso("Alguien guardó antes: se cargó la versión nueva. Tus cambios quedaron en este navegador");
@@ -694,7 +698,7 @@ $("#cargaCopia").onchange = async e => {
 $("#agregarB").onclick = () => abrirAlta(S.filtro !== "todas" ? S.filtro : (sedes()[0]?.id || ROT));
 
 // ── Arranque ──
-cargarLocal(); leerBorrador(); enlazar(); cargarNube();
+cargarLocal(); leerBorrador(); enlazar(); if (sessionStorage.getItem("hf-clave")) cargarNube();
 logoSVG($("#logoBarra"), VINO);
 $("#miWa").value = miWa();
 pintarGuardar();

@@ -502,21 +502,27 @@ table.sis{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeri
 
 <script>
 (() => {
-  const HASH = "83777fc940226544ec424a7f23d6bbb45c5ece37d7662e31c7858f2514ef2717"; // SHA-256 de la clave
   const acc = document.getElementById("acceso"), card = document.getElementById("accCard"), inp = document.getElementById("claveIn"), msg = document.getElementById("accMsg");
-  if (sessionStorage.getItem("hf-ok") === "1") { acc.classList.add("fuera"); return; }
+  const abrir = () => { document.body.classList.remove("bloqueado"); acc.classList.add("fuera"); };
+  if (sessionStorage.getItem("hf-clave")) { abrir(); return; }
   document.body.classList.add("bloqueado");
   // Mientras esté bloqueado, el teclado solo sirve para escribir la clave
   addEventListener("keydown", e => { if (document.body.classList.contains("bloqueado") && e.target !== inp) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
-  const sha = async t => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, "0")).join("");
   setTimeout(() => inp.focus(), 50);
+  const fallo = t => { msg.textContent = t; inp.value = ""; card.classList.remove("error"); void card.offsetWidth; card.classList.add("error"); inp.focus(); };
   document.getElementById("formAcc").addEventListener("submit", async e => {
     e.preventDefault();
-    if ((await sha(inp.value)) === HASH) {
-      sessionStorage.setItem("hf-ok", "1"); document.body.classList.remove("bloqueado"); acc.classList.add("fuera"); msg.textContent = "";
-    } else {
-      msg.textContent = "Clave incorrecta"; inp.value = ""; card.classList.remove("error"); void card.offsetWidth; card.classList.add("error"); inp.focus();
-    }
+    const clave = inp.value;
+    if (!clave) return;
+    msg.textContent = "Verificando…";
+    try {
+      // La clave se revisa en el servidor (Worker); aquí no queda guardada en el código
+      const r = await fetch(API, { cache: "no-store", headers: { "x-clave": clave } });
+      if (r.status === 401) return fallo("Clave incorrecta");
+      if (!r.ok) throw new Error(r.status);
+      sessionStorage.setItem("hf-clave", clave); msg.textContent = ""; abrir();
+      if (typeof cargarNube === "function") cargarNube();
+    } catch (err) { fallo("Sin conexión. Intenta de nuevo"); }
   });
 })();
 </script>
