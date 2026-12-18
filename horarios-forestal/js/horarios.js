@@ -39,7 +39,7 @@ const S = {
   modo: "cal", dia: (new Date().getDay() + 6) % 7,
   pincel: null, vista: "semana", envSede: "todas"
 };
-try { const f = localStorage.getItem("hf-filtro"); if (f) S.filtro = f; const m = localStorage.getItem("hf-modo"); if (m === "cal" || m === "semana") S.modo = m; } catch (e) {}
+try { const f = localStorage.getItem("hf-filtro"); if (f) S.filtro = f; } catch (e) {}
 
 const sedes = () => S.cfg?.sedes || [];
 const turnos = () => S.cfg?.turnos || [];
@@ -192,7 +192,7 @@ function pintarFiltro() {
   $("#filtro").classList.toggle("tiendas", S.modo === "cal");
   $("#filtro").innerHTML = sedes().length > 1 || S.filtro !== "todas" || S.modo === "cal" ? ops.map(o => `<button type="button" class="pill" data-f="${esc(o.id)}" aria-pressed="${o.id === S.filtro}">${esc(o.nombre)}</button>`).join("") : "";
 }
-function pintarCifras() {
+function pintarCifras() { if (!$("#cifras")) return;
   const bs = visibles(); let tot = 0, alertas = 0, asign = 0;
   bs.forEach(b => { const h = horasDe(b.id); tot += h.h; asign += h.d; if (h.h > limite() || (h.d === 7)) alertas++; });
   const huecos = bs.length * 7 - bs.reduce((n, b) => n + horasDe(b.id).d + horasDe(b.id).desc, 0);
@@ -221,9 +221,9 @@ function htmlNombre(b) {
   return `<b>${esc(b.nombre)}</b><span class="cont ${est}"><span class="num"><strong>${fmtHoras(h.h)}</strong> / ${L} h</span><span class="barra-h"><i style="width:${Math.min(100, h.h / L * 100)}%"></i></span><small class="${est === "pasa" || sinDesc ? "mal" : ""}">${txt}${sinDesc}</small></span>`;
 }
 function vacioHTML() {
-  if (!S.cfgOk || !S.barsOk) return `<div class="vacio"><span class="kitten">Un momento</span>Cargando el horario…</div>`;
-  if (!S.bars.length) return `<div class="vacio"><span class="kitten">Empecemos</span>Agrega a los baristas en <b>Equipo</b> para armar el horario.<div style="margin-top:14px"><button type="button" class="btn pri" data-ir="equipo">Ir a Equipo</button></div></div>`;
-  return `<div class="vacio"><span class="kitten">Nadie aquí</span>Ningún barista tiene esta sede como habitual ni turnos en ella esta semana.</div>`;
+  if (!S.cfgOk || !S.barsOk) return `<div class="vacio"><b class="t">Un momento</b>Cargando el horario…</div>`;
+  if (!S.bars.length) return `<div class="vacio"><b class="t">Empecemos</b>Agrega a los baristas en <b>Equipo</b> para armar el horario.<div style="margin-top:14px"><button type="button" class="btn pri" data-ir="equipo">Ir a Equipo</button></div></div>`;
+  return `<div class="vacio"><b class="t">Nadie aquí</b>Ningún barista tiene esta sede como habitual ni turnos en ella esta semana.</div>`;
 }
 function pintarVista() {
   const bs = visibles(), v = $("#vista"), hoy = hoyClave();
@@ -247,16 +247,16 @@ function enSlot(sd, d, tid) { return S.bars.filter(b => { const c = celda(b.id, 
 function deLaTienda(sd) { return visibles(sd); }
 function pintarCal(fechas, hoy) {
   const sd = S.filtro, v = $("#vista");
-  if (!sede(sd)) { v.innerHTML = S.cfgOk ? `<div class="vacio"><span class="kitten">Sin tiendas</span>Agrega las tiendas en <b>Equipo</b>.<div style="margin-top:14px"><button type="button" class="btn pri" data-ir="equipo">Ir a Equipo</button></div></div>` : vacioHTML(); return; }
+  if (!sede(sd)) { v.innerHTML = S.cfgOk ? `<div class="vacio"><b class="t">Sin tiendas</b>Agrega las tiendas en <b>Equipo</b>.<div style="margin-top:14px"><button type="button" class="btn pri" data-ir="equipo">Ir a Equipo</button></div></div>` : vacioHTML(); return; }
   if (!S.bars.length) { v.innerHTML = vacioHTML(); return; }
   const chip = (b, d) => { const x = info(celda(b.id, d)); const propio = x?.tipo === "t" && celda(b.id, d).p; return `<button type="button" class="per" data-b="${esc(b.id)}" data-d="${d}" aria-label="${esc(b.nombre)}: cambiar horas o quitar">${esc(b.nombre)}${propio ? `<small>${hora12(x.ini)}–${hora12(x.fin)}</small>` : ""}</button>`; };
   const deTienda = new Set(deLaTienda(sd).map(b => b.id));
   v.innerHTML = `<div class="cal" id="cal">${fechas.map((f, d) => {
     const n = S.bars.filter(b => { const c = celda(b.id, d); return c && c.t !== "desc" && c.sede === sd; }).length;
     const desc = enSlot(sd, d, "desc").filter(b => deTienda.has(b.id));
-    return `<div class="dcol${claveDe(f) === hoy ? " hoy" : ""}"><div class="dcab"><span><small>${DIAS_L[d]}</small><b>${f.getDate()}</b></span><em>${n} en turno</em></div>
-      ${turnos().map(t => { const g = enSlot(sd, d, t.id); return `<div class="slot${g.length ? "" : " solo"}" style="--c:${esc(t.color)}"><div class="shead"><b>${esc(t.nombre)}</b><span>${hora12(t.ini)} – ${hora12(t.fin)}</span></div>${g.length ? `<div class="gente">${g.map(b => chip(b, d)).join("")}</div>` : ""}<button type="button" class="mas" data-slot="${esc(t.id)}" data-d="${d}">${g.length ? "+ Otra persona" : "+ Asignar"}</button></div>`; }).join("")}
-      <div class="slot dsc"><div class="shead"><b class="kitten">Descansan</b></div>${desc.length ? `<div class="gente">${desc.map(b => chip(b, d)).join("")}</div>` : ""}<button type="button" class="mas" data-slot="desc" data-d="${d}">+ Descanso</button></div>
+    return `<div class="dcol${claveDe(f) === hoy ? " hoy" : ""}"><div class="dcab"><span><small>${DIAS[d]}</small><b>${f.getDate()}</b></span><em>${n ? n + " en turno" : ""}</em></div>
+      ${turnos().map(t => { const g = enSlot(sd, d, t.id); return `<div class="slot${g.length ? "" : " solo"}" style="--c:${esc(t.color)}"><div class="shead"><i></i><b>${esc(t.nombre)}</b><span>${hora12(t.ini)} – ${hora12(t.fin)}</span></div>${g.length ? `<div class="gente">${g.map(b => chip(b, d)).join("")}</div>` : ""}<button type="button" class="mas" data-slot="${esc(t.id)}" data-d="${d}">${g.length ? "+ Agregar" : "+ Asignar barista"}</button></div>`; }).join("")}
+      <div class="slot dsc"><div class="shead"><b>Descansan</b></div>${desc.length ? `<div class="gente">${desc.map(b => chip(b, d)).join("")}</div>` : ""}<button type="button" class="mas" data-slot="desc" data-d="${d}">+ Descanso</button></div>
     </div>`; }).join("")}</div>`;
   const hoyI = fechas.findIndex(f => claveDe(f) === hoy);
   if (hoyI > 0 && !pintarCal.hecho) { pintarCal.hecho = true; requestAnimationFrame(() => { const c = $("#cal"); if (c && c.scrollWidth > c.clientWidth + 20) c.scrollLeft = c.children[hoyI].offsetLeft - c.offsetLeft - 4; }); }
@@ -271,7 +271,7 @@ function abrirSlot(sd, d, tid) {
     <p class="sub">${fecha.getDate()} de ${MESES_L[fecha.getMonth()]} · ${esDesc ? "quiénes descansan" : `${esc(sede(sd)?.nombre)} · ${hora12(t.ini)} – ${hora12(t.fin)} · ${fmtHoras(duracion(t.ini, t.fin))} h`}</p>
     <div class="elegir">${lista().map(b => { const h = horasDe(b.id).h, L = limite(); const suma = !esDesc && sel.has(b.id) && !antes.has(b.id) ? duracion(t.ini, t.fin) - (info(celda(b.id, d))?.horas || 0) : (!sel.has(b.id) && antes.has(b.id) && !esDesc ? -duracion(t.ini, t.fin) : 0); const hh = h + suma; return `<button type="button" class="opt" data-o="${esc(b.id)}" aria-pressed="${sel.has(b.id)}"><span><b>${esc(b.nombre)}</b><small>${sub(b)}</small></span><span class="oh ${hh > L ? "pasa" : Math.abs(hh - L) < .05 ? "ok" : ""}">${fmtHoras(hh)}/${L} h</span></button>`; }).join("")}
       <div class="nuevo"${nuevoAbierto ? "" : " hidden"}><input class="campo" id="nuevoNom" placeholder="Nombre del barista" autocomplete="off" maxlength="40"><button type="button" class="btn pri" data-acc="crear">Agregar</button></div>
-      <button type="button" class="opt mas-b" data-acc="nuevo"${nuevoAbierto ? " hidden" : ""}><span><b>+ Nuevo barista</b><small>Agrégalo y queda en la lista</small></span></button></div>
+      <button type="button" class="opt mas-b" data-acc="nuevo"${nuevoAbierto ? " hidden" : ""}><span><b>Nuevo barista</b><small>Agrégalo y queda en la lista</small></span></button></div>
     <div class="pie"><button type="button" class="btn" data-acc="cerrar">Cancelar</button><button type="button" class="btn pri" data-acc="ok">Listo</button></div>`, e => {
     const o = e.target.closest("[data-o]"), a = e.target.closest("[data-acc]")?.dataset.acc;
     if (a === "nuevo") { nuevoAbierto = true; const y = $("#hoja").scrollTop; dibujar(); $("#hoja").scrollTop = y; $("#nuevoNom").focus(); return; }
@@ -291,17 +291,10 @@ function abrirSlot(sd, d, tid) {
   dibujar();
 }
 function pintarDock() {
-  const ps = [...turnos().map(t => ({ id: t.id, n: t.nombre, s: `${hora12(t.ini)} – ${hora12(t.fin)}`, c: t.color })), { id: "desc", n: "Descanso", s: "día libre" }, { id: "borrar", n: "Borrar", s: "vaciar casilla" }];
-  if (S.pincel && !ps.some(p => p.id === S.pincel)) S.pincel = null;
-  $("#pinceles").innerHTML = ps.map(p => `<button type="button" class="pincel" data-p="${esc(p.id)}" aria-pressed="${p.id === S.pincel}" style="${p.c ? `--c:${esc(p.c)}` : ""}"><b>${p.c ? "<i></i>" : ""}${esc(p.n)}</b><small>${esc(p.s)}</small></button>`).join("");
-  $("#dockTit").textContent = S.pincel ? "Toca las casillas" : "Toca un turno y pinta";
-  $("#dock").hidden = S.vista !== "semana";
-  const cal = S.modo === "cal"; $("#dock").classList.toggle("modo-cal", cal);
-  if (cal) {
-    const L = limite();
-    $("#dockTit").textContent = "Horas de la semana";
-    $("#pinceles").innerHTML = deLaTienda(S.filtro).map(b => { const h = horasDe(b.id).h, est = h > L + .05 ? "pasa" : Math.abs(h - L) < .05 ? "ok" : ""; return `<span class="hrs ${est}"><b>${esc(b.nombre)}</b><small><strong>${fmtHoras(h)}</strong>/${L} h</small><i><u style="width:${Math.min(100, h / L * 100)}%"></u></i></span>`; }).join("") || `<span class="hrs"><small>Nadie con esta tienda como habitual</small></span>`;
-  }
+  const L = limite(), bs = deLaTienda(S.filtro);
+  $("#horasSub").textContent = `Meta: ${L} h por barista`;
+  $("#pinceles").innerHTML = bs.map(b => { const h = horasDe(b.id).h, dif = Math.round((L - h) * 10) / 10, est = dif < 0 ? "pasa" : dif === 0 ? "ok" : "";
+    return `<div class="hrs ${est}"><b>${esc(b.nombre)}</b><small><strong>${fmtHoras(h)}</strong> / ${L} h</small><i><u style="width:${Math.min(100, h / L * 100)}%"></u></i><em>${dif > 0 ? `Faltan ${fmtHoras(dif)} h` : dif === 0 ? "Completo" : `Sobran ${fmtHoras(-dif)} h`}${horasDe(b.id).d === 7 ? " · sin descanso" : ""}</em></div>`; }).join("") || `<p class="ayuda">Nadie tiene esta tienda como habitual.</p>`;
 }
 
 // ── Hoja de edición ──
@@ -576,7 +569,7 @@ $("#antes").onclick = () => cambiarSemana(-1);
 $("#despues").onclick = () => cambiarSemana(1);
 $("#notaSem").addEventListener("click", e => { if (e.target.id === "irHoy") { S.key = claveDe(lunesDe(new Date())); S.dia = (new Date().getDay() + 6) % 7; suscribirSemana(); pintar(); } });
 $("#filtro").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (!b) return; S.filtro = b.dataset.f; try { localStorage.setItem("hf-filtro", S.filtro); } catch (x) {} pintar(); });
-$("#modo").addEventListener("click", e => { const b = e.target.closest("[data-m]"); if (b) { S.modo = b.dataset.m; try { localStorage.setItem("hf-modo", S.modo); } catch (x) {} pintar(); } });
+$("#modo")?.addEventListener("click", e => { const b = e.target.closest("[data-m]"); if (b) { S.modo = b.dataset.m; try { localStorage.setItem("hf-modo", S.modo); } catch (x) {} pintar(); } });
 $("#vista").addEventListener("click", e => {
   const c = e.target.closest(".celda"); if (c) return tocar(c.dataset.b, Number(c.dataset.d));
   const sl = e.target.closest("[data-slot]"); if (sl) return abrirSlot(S.filtro, Number(sl.dataset.d), sl.dataset.slot);
@@ -604,7 +597,7 @@ $("#btnCsv").onclick = async () => {
 };
 $("#btnTexto").onclick = async () => { const t = $("#texto"); try { await navigator.clipboard.writeText(t.value); $("#okTxt").textContent = "Texto copiado. Pégalo en el grupo."; } catch (e) { t.focus(); t.select(); $("#okTxt").textContent = "Selecciónalo y cópialo manualmente."; } };
 
-logoSVG($("#logoBarra"), CREMA);
+logoSVG($("#logoBarra"), VINO);
 
 ir(location.hash.slice(1) || "semana");
 pintar();
