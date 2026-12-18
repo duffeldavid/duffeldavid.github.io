@@ -185,12 +185,21 @@ function lineaTiempo(c) {
 
 // ── Pintado ──
 let rafP = 0;
+const cortado = nn => nn.scrollWidth > nn.clientWidth + 1;
 function ajustarLideres() {
-  $$(".nom.largo,.mn.largo").forEach(e => e.classList.remove("largo"));
-  $$(".nomb .rolt, .mn .rolt").forEach(r => {
-    const nn = r.parentElement?.querySelector(".nn"), caja = r.closest("th.nom") || r.closest(".mn");
-    if (nn && caja && nn.scrollWidth > nn.clientWidth + 1) caja.classList.add("largo");
+  const cajas = $$("th.nom, .mn").filter(c => c.querySelector(".nn") && c.clientWidth > 0);
+  cajas.forEach(c => { c.classList.remove("largo"); c.querySelector(".nn").style.fontSize = ""; });
+  // 1) si el nombre se corta junto a la píldora, la píldora va encima en la esquina superior derecha
+  cajas.forEach(c => { if (c.querySelector(".rolt") && cortado(c.querySelector(".nn"))) c.classList.add("largo"); });
+  // 2) un solo tamaño para todos: el mayor que deja cada nombre completo en una línea
+  let menor = Infinity;
+  cajas.forEach(c => {
+    const nn = c.querySelector(".nn");
+    let s = parseFloat(getComputedStyle(nn).fontSize);
+    while (cortado(nn) && s > 11) { s -= 0.5; nn.style.fontSize = s + "px"; }
+    menor = Math.min(menor, s);
   });
+  if (isFinite(menor)) cajas.forEach(c => { c.querySelector(".nn").style.fontSize = menor + "px"; });
 }
 function pintar() { cancelAnimationFrame(rafP); rafP = requestAnimationFrame(() => { pintarYa(); ajustarLideres(); }); }
 window.addEventListener("resize", () => { clearTimeout(window._ajL); window._ajL = setTimeout(ajustarLideres, 120); });
