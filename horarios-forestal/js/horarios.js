@@ -121,6 +121,16 @@ function sedePara(b, d) {
   return sedes()[0]?.id || "";
 }
 
+const iniciales = n => String(n).split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+const colorDe = b => sede(b?.grupo)?.color || "#D6C29C";
+const enTurnoDia = (i, f = "todas") => S.bars.filter(b => { const c = celda(b.id, i); return c?.t === "w" && (f === "todas" || c.sede === f); });
+// Línea de tiempo de 5:00 a 23:00
+const T0 = 300, T1 = 1380;
+function lineaTiempo(c) {
+  const segs = (c?.t === "w" ? c.tramos : []).map(t => { let a = minutos(t.ini), z = minutos(t.fin); if (z <= a) z += 1440; const l = Math.max(0, (a - T0) / (T1 - T0) * 100), w = Math.min(100 - l, (z - a) / (T1 - T0) * 100); return `<u style="left:${l}%;width:${w}%"></u>`; }).join("");
+  return `<span class="tl" style="--c:${esc(sede(c?.sede)?.color || "#D6C29C")}">${segs}<span class="tk" style="left:${(720 - T0) / 10.8}%"></span><span class="tk" style="left:${(1020 - T0) / 10.8}%"></span></span>`;
+}
+
 // ── Pintado ──
 let rafP = 0;
 function pintar() { cancelAnimationFrame(rafP); rafP = requestAnimationFrame(pintarYa); }
@@ -135,11 +145,14 @@ function pintarYa() {
 }
 function pintarFiltro() {
   if (S.filtro !== "todas" && !sede(S.filtro)) S.filtro = "todas";
-  $("#filtro").innerHTML = [{ id: "todas", nombre: "Todas" }, ...sedes()].map(o => `<button type="button" data-f="${esc(o.id)}" aria-pressed="${o.id === S.filtro}">${o.color ? `<i style="background:${esc(o.color)}"></i>` : ""}${esc(o.nombre)}</button>`).join("");
+  const d = S.dia, dia = DIAS_L[d].toLowerCase();
+  const card = (id, nombre, color, bs, n) => `<button type="button" class="tcard" data-f="${esc(id)}" aria-pressed="${id === S.filtro}" style="--c:${esc(color)}"><b class="tc-nom">${esc(nombre)}</b><span class="tc-sub"><strong>${n}</strong> en turno · ${dia.slice(0, 3)}</span><span class="avs">${bs.slice(0, 5).map(b => `<i style="--c:${esc(colorDe(b))}">${esc(iniciales(b.nombre))}</i>`).join("")}${bs.length > 5 ? `<i class="mas">+${bs.length - 5}</i>` : ""}</span></button>`;
+  $("#filtro").innerHTML = card("todas", "Todas", "#440303", S.bars, enTurnoDia(d).length) +
+    sedes().map(s => card(s.id, s.nombre, s.color, S.bars.filter(b => b.grupo === s.id), enTurnoDia(d, s.id).length)).join("");
 }
 function htmlDia(b, d) {
   const c = celda(b.id, d), lbl = `${esc(b.nombre)}, ${DIAS_L[d]}`;
-  if (!c) return `<td colspan="2" class="dia"><button type="button" class="bloque vacio" data-b="${esc(b.id)}" data-d="${d}" aria-label="${lbl}: sin horario"><span>+</span></button></td>`;
+  if (!c) return `<td colspan="2" class="dia"><div class="vac"><button type="button" class="bloque vacio" data-b="${esc(b.id)}" data-d="${d}" aria-label="${lbl}: poner horario"><span>+ Horario</span></button><button type="button" class="qdesc" data-qd="${esc(b.id)}" data-d="${d}" aria-label="${lbl}: descanso">Descanso</button></div></td>`;
   if (c.t === "desc") return `<td colspan="2" class="dia"><button type="button" class="bloque desc" data-b="${esc(b.id)}" data-d="${d}" aria-label="${lbl}: descanso"><span>Descanso</span></button></td>`;
   const s = sede(c.sede), otra = c.sede && c.sede !== b.grupo;
   const fuera = S.filtro !== "todas" && c.sede !== S.filtro;
@@ -155,10 +168,14 @@ function pintarVista() { MOVIL.matches ? pintarMovil() : pintarTabla(); }
 function htmlFila(b, d) {
   const c = celda(b.id, d), h = horasDe(b.id), L = limite(), est = h.h > L + .05 ? "pasa" : Math.abs(h.h - L) < .05 ? "ok" : "";
   let der;
-  if (!c) der = `<span class="masm">Asignar</span>`;
+  if (!c) der = `<span class="qacc"><span class="masm">+ Horario</span><span class="qdesc" data-qd="${esc(b.id)}" data-d="${d}" role="button">Descanso</span></span>`;
   else if (c.t === "desc") der = `<span class="descm">Descanso</span>`;
-  else { const s = sede(c.sede); der = `<span class="tr" style="--c:${esc(s?.color || "#D6C29C")}">${c.tramos.map(t => `<b>${hh(t.ini)} – ${hh(t.fin)}</b>`).join("")}${c.sede !== b.grupo && s ? `<small>${esc(s.nombre)}</small>` : ""}</span>`; }
-  return `<button type="button" class="mrow${S.filtro !== "todas" && c?.t === "w" && c.sede !== S.filtro ? " fuera" : ""}" data-b="${esc(b.id)}" data-d="${d}"><span class="mn"><b>${esc(b.nombre)}</b><small class="${est}">${fmtHoras(h.h)} de ${L} h</small></span>${der}<svg class="chev" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m1.5 1.5 5 5.5-5 5.5"/></svg></button>`;
+  else { const s = sede(c.sede); der = `<span class="tr" style="--c:${esc(s?.color || "#D6C29C")}">${c.tramos.map(t => `<b>${hh(t.ini)} – ${hh(t.fin)}</b>`).join("")}${c.sede !== b.grupo && s ? `<small>en ${esc(s.nombre)}</small>` : ""}</span>`; }
+  return `<div class="mrow${S.filtro !== "todas" && c?.t === "w" && c.sede !== S.filtro ? " fuera" : ""}">
+    <button type="button" class="av" data-sem="${esc(b.id)}" style="--c:${esc(colorDe(b))}" aria-label="Ver la semana de ${esc(b.nombre)}">${esc(iniciales(b.nombre))}</button>
+    <button type="button" class="mdia" data-b="${esc(b.id)}" data-d="${d}" aria-label="Editar ${esc(b.nombre)}, ${DIAS_L[d]}">
+      <span class="mn"><b>${esc(b.nombre)}</b><small class="${est}"><span class="mb"><u style="width:${Math.min(100, h.h / L * 100)}%"></u></span>${fmtHoras(h.h)} de ${L} h</small></span>${der}
+      ${c?.t === "w" ? lineaTiempo(c) : ""}</button></div>`;
 }
 function pintarMovil() {
   const v = $("#vista"), hoy = claveDe(new Date()), d = S.dia;
@@ -167,7 +184,7 @@ function pintarMovil() {
   const enTurno = i => S.bars.filter(b => { const c = celda(b.id, i); return c?.t === "w" && (S.filtro === "todas" || c.sede === S.filtro); }).length;
   v.innerHTML = `<div class="mdias" id="mdias">${SEMANA.map(i => { const f = fechaDe(i); return `<button type="button" data-dia="${i}" aria-pressed="${i === d}" class="${claveDe(f) === hoy ? "hoy" : ""}"><small>${DIAS[i]}</small><b>${f.getDate()}</b><i>${enTurno(i) || ""}</i></button>`; }).join("")}</div>
     <div class="mtit"><h2>${DIAS_L[d]} ${fechaDe(d).getDate()}</h2><span>${enTurno(d)} en turno</span></div>
-    <div class="mlista" id="mlista">${gs.length ? gs.map(g => `<section class="mg"><h3><i style="background:${esc(g.color || "#D6C29C")}"></i>${esc(g.nombre)}</h3><div class="mcard">${g.bars.map(b => htmlFila(b, d)).join("")}</div></section>`).join("") : `<div class="vacio"><b>Nadie en esta tienda</b>Ningún barista trabaja en ella esta semana.</div>`}</div>`;
+    <div class="mlista" id="mlista">${gs.length ? gs.map(g => { const n = g.bars.filter(b => { const c = celda(b.id, d); return c?.t === "w"; }).length; return `<section class="mg" style="--c:${esc(g.color || "#D6C29C")}"><header class="mgcab"><b>${esc(g.nombre)}</b><span>${g.bars.length} barista${g.bars.length === 1 ? "" : "s"} · <strong>${n}</strong> en turno</span></header><div class="mcard">${g.bars.map(b => htmlFila(b, d)).join("")}</div>${n ? `<div class="escala"><span>5:00</span><span>12:00</span><span>17:00</span><span>23:00</span></div>` : ""}</section>`; }).join("") : `<div class="vacio"><b>Nadie en esta tienda</b>Ningún barista trabaja en ella esta semana.</div>`}</div>`;
 }
 function pintarTabla() {
   const gs = grupos(), v = $("#vista"), hoy = claveDe(new Date());
@@ -175,10 +192,10 @@ function pintarTabla() {
   if (!gs.length) { v.innerHTML = `<div class="vacio"><b>Nadie en esta tienda</b>Ningún barista la tiene como tienda ni trabaja en ella esta semana.</div>`; return; }
   const sc = $("#tablaWrap")?.scrollLeft;
   v.innerHTML = `<div class="tabla-wrap" id="tablaWrap"><table class="malla">
-    <colgroup><col class="c-t"><col class="c-b">${SEMANA.map(() => `<col class="c-h"><col class="c-h">`).join("")}<col class="c-x"></colgroup>
-    <thead><tr><th rowspan="2" class="st st1">Tienda</th><th rowspan="2" class="st st2">Barista</th>${SEMANA.map(i => { const f = fechaDe(i); return `<th colspan="2" class="dcab${claveDe(f) === hoy ? " hoy" : ""}">${DIAS_L[i]}<small>${fCorta(f)}</small></th>`; }).join("")}<th rowspan="2" class="hcab">Horas</th></tr>
+    <colgroup><col class="c-b">${SEMANA.map(() => `<col class="c-h"><col class="c-h">`).join("")}<col class="c-x"></colgroup>
+    <thead><tr><th rowspan="2" class="st st2">Barista</th>${SEMANA.map(i => { const f = fechaDe(i); return `<th colspan="2" class="dcab${claveDe(f) === hoy ? " hoy" : ""}">${DIAS_L[i]}<small>${fCorta(f)}</small></th>`; }).join("")}<th rowspan="2" class="hcab">Horas</th></tr>
     <tr class="es">${SEMANA.map(() => `<th>Entrada</th><th>Salida</th>`).join("")}</tr></thead>
-    <tbody>${gs.map(g => g.bars.map((b, j) => `<tr data-fila="${esc(b.id)}" class="${j === 0 ? "g1" : ""}">${j === 0 ? `<th rowspan="${g.bars.length}" class="st st1 tienda" style="--c:${esc(g.color || "#D6C29C")}"><span>${esc(g.nombre)}</span></th>` : ""}<th class="st st2 nom">${esc(b.nombre)}</th>${SEMANA.map(i => htmlDia(b, i)).join("")}${htmlHoras(b)}</tr>`).join("")).join("")}</tbody></table></div>`;
+    <tbody>${gs.map(g => `<tr class="gcab" style="--c:${esc(g.color || "#D6C29C")}"><th colspan="16"><div><b>${esc(g.nombre)}</b><span>${g.bars.length} barista${g.bars.length === 1 ? "" : "s"}</span></div></th></tr>` + g.bars.map((b, j) => `<tr data-fila="${esc(b.id)}" style="--c:${esc(g.color || "#D6C29C")}"><th class="st st2 nom"><button type="button" class="nomb" data-sem="${esc(b.id)}"><i class="av" style="--c:${esc(colorDe(b))}">${esc(iniciales(b.nombre))}</i><span>${esc(b.nombre)}</span></button></th>${SEMANA.map(i => htmlDia(b, i)).join("")}${htmlHoras(b)}</tr>`).join("")).join("")}</tbody></table></div>`;
   const w = $("#tablaWrap");
   if (sc != null) w.scrollLeft = sc;
   else if (!pintarTabla.hecho) { pintarTabla.hecho = true; const i = new Date().getDay(), th = $$(".dcab", w)[i]; if (th && S.key === claveDe(domingoDe(new Date())) && w.scrollWidth > w.clientWidth + 20) w.scrollLeft = Math.max(0, th.offsetLeft - 210); }
@@ -200,7 +217,7 @@ function abrirDia(bid, d) {
   const total = () => st.tramos.reduce((n, t) => n + duracion(t.ini, t.fin), 0);
   const dibujar = () => {
     const y = $("#hoja").scrollTop;
-    abrir(`<h2 id="hojaTit">${esc(b.nombre)}</h2><p class="sub">${DIAS_L[d]} ${f.getDate()} de ${MESES_L[f.getMonth()]}</p>
+    abrir(`<h2 id="hojaTit">${esc(b.nombre)}</h2><p class="sub">${DIAS_L[d]} ${f.getDate()} de ${MESES_L[f.getMonth()]} · <button type="button" class="link" data-acc="semana" style="padding:0;font-size:14px">ver su semana</button></p>
       <div class="seg2"><button type="button" data-m="w" aria-pressed="${st.modo === "w"}">Trabaja</button><button type="button" data-m="desc" aria-pressed="${st.modo === "desc"}">Descanso</button></div>
       ${st.modo === "w" ? `
       <span class="lbl">Tienda</span><div class="pills">${sedes().map(s => `<button type="button" class="pill" data-s="${esc(s.id)}" aria-pressed="${st.sede === s.id}"><i style="background:${esc(s.color)}"></i>${esc(s.nombre)}</button>`).join("")}</div>
@@ -224,6 +241,7 @@ function abrirDia(bid, d) {
       if (a === "t2") { st.tramos.push({ ini: "", fin: "" }); return dibujar(); }
       if (a === "sinT2") { st.tramos = st.tramos.slice(0, 1); return dibujar(); }
       if (a === "cerrar") return cerrar();
+      if (a === "semana") { cerrar(); return setTimeout(() => abrirSemana(bid), 60); }
       if (a === "vaciar") { cerrar(); return asignarVarias([[bid, d, null]], `${DIAS_L[d]} vacío`); }
       if (a === "ok") {
         let c;
@@ -255,6 +273,23 @@ $("#capa").addEventListener("input", e => {
 });
 $("#capa").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("input")) { e.preventDefault(); $("#hoja [data-acc=ok], #hoja [data-acc=si], #hoja [data-acc=crear]")?.click(); } });
 addEventListener("keydown", e => { if (e.key === "Escape") cerrar(); });
+
+// ── La semana de un barista ──
+function textoBarista(b) {
+  return `*Tu horario Forestal · ${b.nombre}*\nSemana ${rangoTxt(S.key, true)}\n` + SEMANA.map(i => { const c = celda(b.id, i), f = fechaDe(i); return `\n*${DIAS_L[i]} ${f.getDate()}:* ${!c ? "sin asignar" : c.t === "desc" ? "Descanso" : `${c.tramos.map(t => `${hh(t.ini)}–${hh(t.fin)}`).join(" y ")} · ${sede(c.sede)?.nombre || ""}`}`; }).join("") + `\n\nTotal: ${fmtHoras(horasDe(b.id).h)} h`;
+}
+function abrirSemana(bid) {
+  const b = barista(bid), h = horasDe(bid), L = limite(), pct = Math.min(1, h.h / L), est = h.h > L + .05 ? "pasa" : Math.abs(h.h - L) < .05 ? "ok" : "";
+  const R0 = 26, C = 2 * Math.PI * R0;
+  abrir(`<div class="semcab" style="--c:${esc(colorDe(b))}"><span class="av grande">${esc(iniciales(b.nombre))}</span><div><h2 id="hojaTit">${esc(b.nombre)}</h2><p class="sub" style="margin:0">${sede(b.grupo)?.nombre || "Rotante"} · semana ${rangoTxt(S.key)}</p></div>
+      <svg class="anillo ${est}" viewBox="0 0 64 64"><circle cx="32" cy="32" r="${R0}"/><circle cx="32" cy="32" r="${R0}" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - pct)}"/><text x="32" y="31">${fmtHoras(h.h)}</text><text x="32" y="44" class="t2">de ${L} h</text></svg></div>
+    <div class="semlista">${SEMANA.map(i => { const c = celda(bid, i), f = fechaDe(i), s = sede(c?.sede); return `<button type="button" class="semd" data-b="${esc(bid)}" data-d="${i}" style="--c:${esc(s?.color || "#D6C29C")}"><span class="sd"><small>${DIAS[i]}</small><b>${f.getDate()}</b></span><span class="sx">${!c ? `<em>Sin asignar</em>` : c.t === "desc" ? `<span class="descm">Descanso</span>` : `<b>${c.tramos.map(t => `${hh(t.ini)} – ${hh(t.fin)}`).join("<br>")}</b><small><i></i>${esc(s?.nombre || "")} · ${fmtHoras(horasCelda(c))} h</small>`}</span>${c?.t === "w" ? lineaTiempo(c) : ""}</button>`; }).join("")}</div>
+    <div class="pie"><a class="btn" href="https://wa.me/?text=${encodeURIComponent(textoBarista(b))}" target="_blank" rel="noopener">Enviarle su horario</a><button type="button" class="btn pri" data-acc="cerrar">Listo</button></div>`, e => {
+    const q = e.target.closest("button"); if (!q) return;
+    if (q.dataset.acc === "cerrar") return cerrar();
+    if (q.dataset.d) { cerrar(); setTimeout(() => abrirDia(q.dataset.b, Number(q.dataset.d)), 60); }
+  });
+}
 
 // ── Arrastrar: mover un día a otro día o a otro barista (intercambia) ──
 const DR = { on: false, el: null, b: null, d: 0, x: 0, y: 0, t: 0, ghost: null, sobre: null, tactil: false, hecho: false };
@@ -296,7 +331,9 @@ addEventListener("pointercancel", () => { if (DR.el) terminar(false); });
 addEventListener("touchmove", e => { if (DR.on) e.preventDefault(); }, { passive: false });
 $("#vista").addEventListener("click", e => {
   if (DR.hecho) { DR.hecho = false; return; }
-  const bl = e.target.closest(".bloque, .mrow"); if (bl) return abrirDia(bl.dataset.b, Number(bl.dataset.d));
+  const qd = e.target.closest("[data-qd]"); if (qd) { e.stopPropagation(); return asignarVarias([[qd.dataset.qd, Number(qd.dataset.d), { t: "desc" }]], `${barista(qd.dataset.qd)?.nombre.split(" ")[0]} descansa el ${DIAS_L[Number(qd.dataset.d)].toLowerCase()}`); }
+  const sm = e.target.closest("[data-sem]"); if (sm) return abrirSemana(sm.dataset.sem);
+  const bl = e.target.closest(".bloque, .mdia"); if (bl) return abrirDia(bl.dataset.b, Number(bl.dataset.d));
   const dd = e.target.closest("[data-dia]"); if (dd) { cambiarDia(Number(dd.dataset.dia) - S.dia); return; }
   const g = e.target.closest("[data-ir]"); if (g) ir(g.dataset.ir);
 });
