@@ -557,7 +557,7 @@ function logoCanvas(ctx, left, top, ancho, color) { const L = LOGO(); if (!L) re
 const LATO = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif';
 const mezcla = (a, b, t) => { const n = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = n(a), B = n(b); return `rgb(${A.map((v, i) => Math.round(v * t + B[i] * (1 - t))).join(",")})`; };
 const ajustar = (c, txt, max, px, peso) => { let s = px; do { c.font = `${peso} ${s}px ${LATO}`; s--; } while (c.measureText(txt).width > max && s > 9); };
-const vidrio = (c, x, y, w, h, r) => { c.save(); rr(c, x, y, w, h, r); c.clip(); const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, "rgba(74,77,84,.78)"); g.addColorStop(1, "rgba(34,36,41,.86)"); c.fillStyle = g; c.fillRect(x, y, w, h); c.fillStyle = "rgba(255,255,255,.035)"; for (let k = 0; k < w * h / 9; k++) c.fillRect(x + Math.random() * w, y + Math.random() * h, 1, 1); const hl = c.createLinearGradient(0, y, 0, y + h * .5); hl.addColorStop(0, "rgba(255,255,255,.14)"); hl.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = hl; c.fillRect(x, y, w, h); c.restore(); rr(c, x + .5, y + .5, w - 1, h - 1, r); c.strokeStyle = "rgba(255,255,255,.16)"; c.lineWidth = 1; c.stroke(); };
+const vidrio = (c, x, y, w, h, r, tono) => { c.save(); rr(c, x, y, w, h, r); c.clip(); const g = c.createLinearGradient(0, y, 0, y + h); if (tono === "cafe") { g.addColorStop(0, "rgba(110,80,52,.8)"); g.addColorStop(1, "rgba(110,80,52,.78)"); } else { g.addColorStop(0, "rgba(74,77,84,.78)"); g.addColorStop(1, "rgba(34,36,41,.86)"); } c.fillStyle = g; c.fillRect(x, y, w, h); c.fillStyle = "rgba(255,255,255,.035)"; for (let k = 0; k < w * h / 9; k++) c.fillRect(x + Math.random() * w, y + Math.random() * h, 1, 1); const hl = c.createLinearGradient(0, y, 0, y + h * .5); hl.addColorStop(0, "rgba(255,255,255,.14)"); hl.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = hl; c.fillRect(x, y, w, h); c.restore(); rr(c, x + .5, y + .5, w - 1, h - 1, r); c.strokeStyle = "rgba(255,255,255,.16)"; c.lineWidth = 1; c.stroke(); };
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); };
 let fuentesOk = null;
 const cargarFuentes = () => fuentesOk ||= Promise.all([`900 30px ${LATO}`, `700 30px ${LATO}`, `400 30px ${LATO}`].map(f => document.fonts.load(f).catch(() => {})));
@@ -604,7 +604,7 @@ async function dibujarImagen(fs) {
     c.font = `400 22px ${LATO}`; c.fillStyle = "rgba(68,3,3,.6)";
     const cnt = `${g.bars.length} barista${g.bars.length === 1 ? "" : "s"}`; c.fillText(cnt, bx, y + 56); bx += c.measureText(cnt).width + 22;
     const lider = g.bars.find(b => b.rol === "lider");
-    if (lider) { const txt = `★ Líder · ${lider.nombre}`; c.font = `700 20px ${LATO}`; const tw = c.measureText(txt).width; vidrio(c, bx, y + 28, tw + 34, 40, 20); c.fillStyle = "#FFFFFF"; c.fillText(txt, bx + 17, y + 55); }
+    if (lider) { const txt = `★ Líder · ${lider.nombre}`; c.font = `700 20px ${LATO}`; const tw = c.measureText(txt).width; vidrio(c, bx, y + 28, tw + 34, 40, 20, "cafe"); c.fillStyle = "#FFFFFF"; c.fillText(txt, bx + 17, y + 55); }
     y += bandH;
     g.bars.forEach((b, r) => {
       const yy = y + r * filaH, cy = yy + filaH / 2;
@@ -624,7 +624,7 @@ async function dibujarImagen(fs) {
       c.fillText(nom, pad + 96, cy + 9);
       if (lider) {
         const lx = enLinea ? pad + 96 + anchoFull + 12 : pad + bW - 12 - pw, ly = enLinea ? cy - 13 : yy + 10;
-        vidrio(c, lx, ly, pw, 26, 13); c.font = `800 15px ${LATO}`; c.fillStyle = "#FFFFFF"; c.fillText("Líder", lx + 11, ly + 18);
+        vidrio(c, lx, ly, pw, 26, 13, "cafe"); c.font = `800 15px ${LATO}`; c.fillStyle = "#FFFFFF"; c.fillText("Líder", lx + 11, ly + 18);
       }
       SEMANA.forEach(i => {
         const cel = celda(b.id, i), x = x0 + colW * 2 * i;
