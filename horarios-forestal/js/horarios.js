@@ -477,7 +477,7 @@ function mezcla(a, b, t) { const n = h => [1, 3, 5].map(i => parseInt(h.slice(i,
 function ajustar(ctx, txt, max, px, peso, fam) { let s = px; do { ctx.font = `${peso} ${s}px ${fam}`; s--; } while (ctx.measureText(txt).width > max && s > 9); return txt; }
 function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
 let fuentesOk = null;
-function cargarFuentes() { return fuentesOk ||= Promise.all(["900 30px Lato, Arial, sans-serif", "700 30px Lato, Arial, sans-serif", "400 30px Lato, Arial, sans-serif", "30px 'Kitten Swash Monoline'", "30px BigNoodle"].map(f => document.fonts.load(f).catch(() => {}))); }
+function cargarFuentes() { return fuentesOk ||= Promise.all(["900 30px Lato, Arial, sans-serif", "700 30px Lato, Arial, sans-serif", "400 30px Lato, Arial, sans-serif", "30px Yellowtail", "30px BigNoodle"].map(f => document.fonts.load(f).catch(() => {}))); }
 
 async function dibujarImagen(fs) {
   await cargarFuentes();
@@ -492,7 +492,7 @@ async function dibujarImagen(fs) {
   c.strokeStyle = "rgba(68,3,3,.25)"; c.lineWidth = 2; rr(c, 22, 22, W - 44, H - 44, 28); c.stroke();
   logoCanvas(c, W / 2, 64, 250, VINO);
   c.fillStyle = VINO; c.textAlign = "center"; c.textBaseline = "alphabetic";
-  c.save(); c.translate(W / 2, 372); c.rotate(-4 * Math.PI / 180); c.font = "150px 'Kitten Swash Monoline'"; c.fillText("Horarios", 0, 0); c.restore();
+  c.save(); c.translate(W / 2, 372); c.rotate(-4 * Math.PI / 180); c.font = "150px Yellowtail"; c.fillText("Horarios", 0, 0); c.restore();
   c.font = "54px BigNoodle"; c.fillText(("Semana " + rangoTxt(S.key, true)).toUpperCase(), W / 2, 452);
   const sub = fs === "todas" ? (sedes().length > 1 ? "Todas las sedes" : sedes()[0]?.nombre || "") : sede(fs)?.nombre || "";
   if (sub) { c.font = "700 26px Lato, Arial, sans-serif"; c.fillStyle = "rgba(68,3,3,.7)"; c.fillText(sub, W / 2, 494); }
@@ -514,7 +514,7 @@ async function dibujarImagen(fs) {
       const x = info(celda(b.id, i)), cx = pad + nomW + colW * i, ix = cx + 4, iy = yy + 8, iw = colW - 8, ih = filaH - 16;
       c.textAlign = "center";
       if (!x) continue;
-      if (x.tipo === "desc") { c.fillStyle = "rgba(68,3,3,.5)"; c.font = "26px 'Kitten Swash Monoline'"; c.fillText("Descanso", cx + colW / 2, yy + filaH / 2 + 8); continue; }
+      if (x.tipo === "desc") { c.fillStyle = "rgba(68,3,3,.5)"; c.font = "26px Yellowtail"; c.fillText("Descanso", cx + colW / 2, yy + filaH / 2 + 8); continue; }
       const fuera = fs !== "todas" && x.sede && x.sede !== fs;
       c.globalAlpha = fuera ? .35 : 1;
       c.fillStyle = mezcla(x.color, CREMA, .42); rr(c, ix, iy, iw, ih, 14); c.fill();
@@ -643,6 +643,21 @@ $("#capa").addEventListener("click", e => { if (e.target.id === "capa") return c
 addEventListener("keydown", e => { if (e.key === "Escape") cerrar(); });
 $("#envSede").addEventListener("click", e => { const b = e.target.closest("[data-es]"); if (b) { S.envSede = b.dataset.es; hacerImagen(); } });
 $("#btnImagen").onclick = enviarImagen;
+$("#btnCopia").onclick = () => {
+  const datos = { app: "horarios-forestal", version: 1, guardado: new Date().toISOString(), ...local };
+  bajar(new Blob([JSON.stringify(datos, null, 1)], { type: "application/json" }), `Copia Horarios Forestal ${claveDe(new Date())}.json`);
+  $("#okCopia").textContent = "Copia descargada. Guárdala en tu Drive o en WhatsApp.";
+};
+$("#cargaCopia").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  let d; try { d = JSON.parse(await f.text()); } catch (x) { $("#okCopia").textContent = "Ese archivo no es una copia válida."; return; }
+  if (d?.app !== "horarios-forestal" || !d.cfg || !Array.isArray(d.bars)) { $("#okCopia").textContent = "Ese archivo no es una copia de Horarios Forestal."; return; }
+  confirmar("¿Cargar esta copia?", "Reemplaza los baristas, turnos y horarios que hay ahora en este navegador.", "Cargar", () => {
+    local = { cfg: d.cfg, bars: d.bars, sem: d.sem || {} }; guardarLocal();
+    S.cfg = local.cfg; S.bars = local.bars; S.sem = structuredClone(local.sem[S.key] || {});
+    pintarEquipo(); pintar(); $("#okCopia").textContent = "Copia cargada.";
+  });
+};
 $("#btnSis").onclick = async () => {
   const tsv = [CAB_SIS, ...filasSistema(S.envSede)].map(r => r.join("\t")).join("\n");
   try { await navigator.clipboard.writeText(tsv); $("#okSis").textContent = "Copiada. Pégala en Excel o en el sistema."; }

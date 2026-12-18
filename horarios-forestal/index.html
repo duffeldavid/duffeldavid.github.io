@@ -10,10 +10,9 @@
 <link rel="icon" href="icono.png">
 <link rel="apple-touch-icon" href="icono.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Yellowtail&display=swap">
 <style>
 @font-face{font-family:"BigNoodle";src:url(fonts/big_noodle_titling.ttf) format("truetype");font-display:swap}
-@font-face{font-family:"Kitten Swash Monoline";src:url(fonts/KittenSwashMonolineTrial.ttf) format("truetype");font-display:swap}
 :root{color-scheme:light;--bg:#F8F0DE;--s1:rgba(215,176,107,.14);--line:rgba(120,84,30,.14);--line2:rgba(120,84,30,.24);--glass:rgba(255,252,243,.62);--ink:#1C1714;--ink2:#5E5650;--ink3:#9A918A;--vino:#440303;--oro:#B98A3E;--ok:#3F7D3A;--bad:#C2412B;--ease:cubic-bezier(.16,1,.3,1)}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg);color:var(--ink)}body{background:transparent}
@@ -190,6 +189,9 @@ input[type=time].campo{padding:8px}
       <form class="agregar" id="formS"><input class="campo" id="nuevoS" placeholder="Nombre de la tienda" autocomplete="off"><button class="btn pri" type="submit">Agregar</button></form>
       <div class="reng" style="grid-template-columns:minmax(0,1fr) 100px;margin-top:14px"><label for="limite" style="font-size:14px;color:var(--ink2)">Horas por semana</label><input class="campo" id="limite" type="number" min="1" max="80" step="1"></div>
       <p class="ayuda">En Colombia la jornada máxima es de 42 horas semanales desde julio de 2026.</p></div>
+    <div class="tarjeta"><h2>Copia de seguridad</h2><p>Los horarios se guardan en este navegador. Descarga una copia de vez en cuando, o para pasarlos a otro celular o computador.</p>
+      <div class="dos"><button type="button" class="btn pri" id="btnCopia">Descargar copia</button><label class="btn" for="cargaCopia">Cargar copia</label></div>
+      <input type="file" id="cargaCopia" accept=".json,application/json" hidden><p class="ok" id="okCopia"></p></div>
   </div>
 </section>
 
