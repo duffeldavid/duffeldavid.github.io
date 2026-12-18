@@ -530,7 +530,7 @@ function logoCanvas(ctx, left, top, ancho, color) { const L = LOGO(); if (!L) re
 const LATO = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif';
 const mezcla = (a, b, t) => { const n = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = n(a), B = n(b); return `rgb(${A.map((v, i) => Math.round(v * t + B[i] * (1 - t))).join(",")})`; };
 const ajustar = (c, txt, max, px, peso) => { let s = px; do { c.font = `${peso} ${s}px ${LATO}`; s--; } while (c.measureText(txt).width > max && s > 9); };
-const vidrio = (c, x, y, w, h, r) => { const g = c.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, "rgba(104,30,30,.80)"); g.addColorStop(1, "rgba(36,4,4,.86)"); rr(c, x, y, w, h, r); c.fillStyle = g; c.fill(); rr(c, x + 1, y + 1, w - 2, h - 2, r - 1); c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 2; c.stroke(); };
+const vidrio = (c, x, y, w, h, r) => { c.save(); rr(c, x, y, w, h, r); c.clip(); const g = c.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, "#ff9a5c"); g.addColorStop(.48, "#e0476f"); g.addColorStop(1, "#7a2fd0"); c.fillStyle = g; c.fillRect(x, y, w, h); const hl = c.createLinearGradient(0, y, 0, y + h * .52); hl.addColorStop(0, "rgba(255,255,255,.45)"); hl.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = hl; c.fillRect(x, y, w, h); c.restore(); rr(c, x + .5, y + .5, w - 1, h - 1, r); c.strokeStyle = "rgba(255,255,255,.5)"; c.lineWidth = 1.5; c.stroke(); };
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); };
 let fuentesOk = null;
 const cargarFuentes = () => fuentesOk ||= Promise.all([`900 30px ${LATO}`, `700 30px ${LATO}`, `400 30px ${LATO}`].map(f => document.fonts.load(f).catch(() => {})));
