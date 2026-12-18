@@ -38,7 +38,8 @@ const fmtHoras = h => (Math.round(h * 10) / 10).toString().replace(".", ",");
 const horasCelda = c => c?.t === "w" ? (c.tramos || []).reduce((n, t) => n + duracion(t.ini, t.fin), 0) : 0;
 
 // ── Estado ──
-const S = { cfg: null, bars: [], sem: {}, key: claveDe(domingoDe(new Date())), filtro: "todas", vista: "semana", envSede: "todas" };
+const MOVIL = matchMedia("(max-width: 899px)");
+const S = { dia: new Date().getDay(), cfg: null, bars: [], sem: {}, key: claveDe(domingoDe(new Date())), filtro: "todas", vista: "semana", envSede: "todas" };
 try { const f = localStorage.getItem("hf2-filtro"); if (f) S.filtro = f; } catch (e) {}
 const sedes = () => S.cfg?.sedes || [];
 const sede = id => sedes().find(s => s.id === id);
@@ -128,7 +129,7 @@ function pintarYa() {
   const esta = S.key === claveDe(domingoDe(new Date()));
   const dif = Math.round((deClave(S.key) - domingoDe(new Date())) / 864e5 / 7);
   $("#notaSem").innerHTML = `${mesTxt(S.key)} · ${esta ? "esta semana" : `${dif > 0 ? "en " + dif : "hace " + -dif} semana${Math.abs(dif) > 1 ? "s" : ""} · <button type="button" id="irHoy">volver a hoy</button>`}`;
-  pintarFiltro(); pintarTabla();
+  pintarFiltro(); pintarVista();
   if (S.vista === "equipo" && !$("#vEquipo").contains(document.activeElement)) pintarEquipo();
   if (S.vista === "enviar") programarImagen();
 }
@@ -149,6 +150,24 @@ function htmlDia(b, d) {
 function htmlHoras(b) {
   const h = horasDe(b.id), L = limite(), dif = Math.round((L - h.h) * 10) / 10, est = dif < 0 ? "pasa" : dif === 0 ? "ok" : "";
   return `<td class="hrs ${est}"><b>${fmtHoras(h.h)}</b><small>/${L} h</small><i><u style="width:${Math.min(100, h.h / L * 100)}%"></u></i><em>${dif > 0 ? `faltan ${fmtHoras(dif)}` : dif === 0 ? "completo" : `sobran ${fmtHoras(-dif)}`}${h.d === 7 ? " · sin descanso" : ""}</em></td>`;
+}
+function pintarVista() { MOVIL.matches ? pintarMovil() : pintarTabla(); }
+function htmlFila(b, d) {
+  const c = celda(b.id, d), h = horasDe(b.id), L = limite(), est = h.h > L + .05 ? "pasa" : Math.abs(h.h - L) < .05 ? "ok" : "";
+  let der;
+  if (!c) der = `<span class="masm">Asignar</span>`;
+  else if (c.t === "desc") der = `<span class="descm">Descanso</span>`;
+  else { const s = sede(c.sede); der = `<span class="tr" style="--c:${esc(s?.color || "#D6C29C")}">${c.tramos.map(t => `<b>${hh(t.ini)} – ${hh(t.fin)}</b>`).join("")}${c.sede !== b.grupo && s ? `<small>${esc(s.nombre)}</small>` : ""}</span>`; }
+  return `<button type="button" class="mrow${S.filtro !== "todas" && c?.t === "w" && c.sede !== S.filtro ? " fuera" : ""}" data-b="${esc(b.id)}" data-d="${d}"><span class="mn"><b>${esc(b.nombre)}</b><small class="${est}">${fmtHoras(h.h)} de ${L} h</small></span>${der}<svg class="chev" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m1.5 1.5 5 5.5-5 5.5"/></svg></button>`;
+}
+function pintarMovil() {
+  const v = $("#vista"), hoy = claveDe(new Date()), d = S.dia;
+  if (!S.bars.length) { v.innerHTML = `<div class="vacio"><b>Empecemos</b>Agrega a los baristas en Equipo.<div style="margin-top:14px"><button type="button" class="btn pri" data-ir="equipo">Ir a Equipo</button></div></div>`; return; }
+  const gs = grupos();
+  const enTurno = i => S.bars.filter(b => { const c = celda(b.id, i); return c?.t === "w" && (S.filtro === "todas" || c.sede === S.filtro); }).length;
+  v.innerHTML = `<div class="mdias" id="mdias">${SEMANA.map(i => { const f = fechaDe(i); return `<button type="button" data-dia="${i}" aria-pressed="${i === d}" class="${claveDe(f) === hoy ? "hoy" : ""}"><small>${DIAS[i]}</small><b>${f.getDate()}</b><i>${enTurno(i) || ""}</i></button>`; }).join("")}</div>
+    <div class="mtit"><h2>${DIAS_L[d]} ${fechaDe(d).getDate()}</h2><span>${enTurno(d)} en turno</span></div>
+    <div class="mlista" id="mlista">${gs.length ? gs.map(g => `<section class="mg"><h3><i style="background:${esc(g.color || "#D6C29C")}"></i>${esc(g.nombre)}</h3><div class="mcard">${g.bars.map(b => htmlFila(b, d)).join("")}</div></section>`).join("") : `<div class="vacio"><b>Nadie en esta tienda</b>Ningún barista trabaja en ella esta semana.</div>`}</div>`;
 }
 function pintarTabla() {
   const gs = grupos(), v = $("#vista"), hoy = claveDe(new Date());
@@ -191,6 +210,7 @@ function abrirDia(bid, d) {
         ${st.tramos.length < 2 ? `<button type="button" class="link" data-acc="t2">+ Partir el turno (segundo tramo)</button>` : ""}
         <p class="total" id="hTotal">${fmtHoras(total())} h este día</p></div>
       <span class="lbl">Nota <span style="font-weight:400">(opcional)</span></span><input class="campo" id="hNota" maxlength="40" placeholder="Ej.: abre caja" value="${esc(st.nota)}">` : ""}
+      ${c0 ? `<span class="lbl">Mover este día a</span><div class="diasc">${SEMANA.map(i => `<button type="button" class="mv" data-mv="${i}"${i === d ? " disabled" : ""}>${DIAS[i]}</button>`).join("")}</div>` : ""}
       <span class="lbl">Aplicar también a</span><div class="diasc">${SEMANA.map(i => `<button type="button" data-c="${i}" aria-pressed="${i === d || st.copiar.has(i)}"${i === d ? " disabled" : ""}>${DIAS[i]}</button>`).join("")}</div>
       <div class="pie">${c0 ? `<button type="button" class="btn" data-acc="vaciar">Vaciar día</button>` : `<button type="button" class="btn" data-acc="cerrar">Cancelar</button>`}<button type="button" class="btn pri" data-acc="ok">Listo</button></div>`, e => {
       const q = e.target.closest("button"); if (!q) return;
@@ -198,6 +218,7 @@ function abrirDia(bid, d) {
       if (q.dataset.m) { st.modo = q.dataset.m; return dibujar(); }
       if (q.dataset.s) { st.sede = q.dataset.s; return dibujar(); }
       if (q.dataset.p) { const p = plantillas().find(x => x.id === q.dataset.p); st.tramos = structuredClone(p.tramos); return dibujar(); }
+      if (q.dataset.mv) { const d1 = Number(q.dataset.mv); cerrar(); return asignarVarias([[bid, d, celda(bid, d1)], [bid, d1, celda(bid, d)]], `${DIAS_L[d]} pasó al ${DIAS_L[d1].toLowerCase()}`); }
       if (q.dataset.c) { const i = Number(q.dataset.c); st.copiar.has(i) ? st.copiar.delete(i) : st.copiar.add(i); return dibujar(); }
       const a = q.dataset.acc;
       if (a === "t2") { st.tramos.push({ ini: "", fin: "" }); return dibujar(); }
@@ -220,8 +241,12 @@ function abrirDia(bid, d) {
     $("#hoja").scrollTop = y;
   };
   dibujar();
-  setTimeout(() => (st.modo === "w" && !st.tramos[0].ini ? $("#hoja [data-ti='0.ini']") : $("#hoja [data-acc=ok]"))?.focus({ preventScroll: true }), 60);
+  if (!MOVIL.matches) setTimeout(() => (st.modo === "w" && !st.tramos[0].ini ? $("#hoja [data-ti='0.ini']") : $("#hoja [data-acc=ok]"))?.focus({ preventScroll: true }), 60);
 }
+let hy0 = null;
+$("#hoja").addEventListener("touchstart", e => { const h = $("#hoja"); if (h.scrollTop > 0 || e.target.closest("input,textarea")) return; hy0 = e.touches[0].clientY; }, { passive: true });
+$("#hoja").addEventListener("touchmove", e => { if (hy0 == null) return; const dy = e.touches[0].clientY - hy0; if (dy > 0) $("#hoja").style.transform = `translateY(${dy}px)`; }, { passive: true });
+$("#hoja").addEventListener("touchend", e => { if (hy0 == null) return; const dy = e.changedTouches[0].clientY - hy0; hy0 = null; $("#hoja").style.transform = ""; if (dy > 110) cerrar(); }, { passive: true });
 $("#capa").addEventListener("click", e => { if (e.target.id === "capa") return cerrar(); hojaCb?.(e); });
 $("#capa").addEventListener("input", e => {
   if (!e.target.dataset.ti) return;
@@ -271,10 +296,27 @@ addEventListener("pointercancel", () => { if (DR.el) terminar(false); });
 addEventListener("touchmove", e => { if (DR.on) e.preventDefault(); }, { passive: false });
 $("#vista").addEventListener("click", e => {
   if (DR.hecho) { DR.hecho = false; return; }
-  const bl = e.target.closest(".bloque"); if (bl) return abrirDia(bl.dataset.b, Number(bl.dataset.d));
+  const bl = e.target.closest(".bloque, .mrow"); if (bl) return abrirDia(bl.dataset.b, Number(bl.dataset.d));
+  const dd = e.target.closest("[data-dia]"); if (dd) { cambiarDia(Number(dd.dataset.dia) - S.dia); return; }
   const g = e.target.closest("[data-ir]"); if (g) ir(g.dataset.ir);
 });
 $("#vista").addEventListener("contextmenu", e => { if (e.target.closest(".bloque")) e.preventDefault(); });
+
+// Cambiar de día en el celular (con deslizamiento lateral); pasa de semana en los extremos
+function cambiarDia(n) {
+  if (!n) return;
+  let d = S.dia + n;
+  if (d < 0 || d > 6) { S.key = claveDe(masDias(deClave(S.key), d < 0 ? -7 : 7)); enlazar(); d = (d + 7) % 7; }
+  S.dia = d; pintar();
+  requestAnimationFrame(() => requestAnimationFrame(() => { const l = $("#mlista"); if (l) { l.classList.add(n > 0 ? "entra-der" : "entra-izq"); } const b = $(`#mdias [data-dia="${S.dia}"]`); b?.scrollIntoView({ inline: "center", block: "nearest" }); }));
+}
+let tx0 = 0, ty0 = 0, tz = false;
+$("#vista").addEventListener("touchstart", e => { if (!e.target.closest("#mlista")) return; const t = e.touches[0]; tx0 = t.clientX; ty0 = t.clientY; tz = true; }, { passive: true });
+$("#vista").addEventListener("touchend", e => {
+  if (!tz) return; tz = false; const t = e.changedTouches[0], dx = t.clientX - tx0, dy = t.clientY - ty0;
+  if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8) cambiarDia(dx < 0 ? 1 : -1);
+}, { passive: true });
+MOVIL.addEventListener?.("change", () => pintar());
 
 // ── Semana: copiar / vaciar ──
 function copiarAnterior() {
@@ -466,18 +508,18 @@ function aviso(txt, deshacer) {
 // ── Vistas y eventos ──
 function ir(v) {
   S.vista = ["semana", "equipo", "enviar"].includes(v) ? v : "semana";
-  $$(".tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === S.vista));
+  $$(".tabs button, .tabbar button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === S.vista));
   $("#vSemana").hidden = S.vista !== "semana"; $("#vEquipo").hidden = S.vista !== "equipo"; $("#vEnviar").hidden = S.vista !== "enviar";
   if (location.hash.slice(1) !== S.vista) history.replaceState(null, "", "#" + S.vista);
   if (S.vista === "equipo") pintarEquipo();
   pintar(); scrollTo({ top: 0 });
 }
 const cambiarSemana = n => { S.key = claveDe(masDias(deClave(S.key), n * 7)); enlazar(); pintar(); };
-$(".tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) ir(b.dataset.v); });
+$$(".tabs, .tabbar").forEach(t => t.addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) ir(b.dataset.v); }));
 addEventListener("hashchange", () => ir(location.hash.slice(1)));
 $("#antes").onclick = () => cambiarSemana(-1);
 $("#despues").onclick = () => cambiarSemana(1);
-$("#notaSem").addEventListener("click", e => { if (e.target.id === "irHoy") { S.key = claveDe(domingoDe(new Date())); enlazar(); pintarTabla.hecho = false; pintar(); } });
+$("#notaSem").addEventListener("click", e => { if (e.target.id === "irHoy") { S.key = claveDe(domingoDe(new Date())); S.dia = new Date().getDay(); enlazar(); pintarTabla.hecho = false; pintar(); } });
 $("#filtro").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (!b) return; S.filtro = b.dataset.f; try { localStorage.setItem("hf2-filtro", S.filtro); } catch (x) {} pintar(); });
 $("#copiarAnt").onclick = copiarAnterior;
 $("#limpiar").onclick = vaciar;

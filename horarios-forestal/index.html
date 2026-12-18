@@ -15,8 +15,8 @@
 @font-face{font-family:"BigNoodle";src:url(fonts/big_noodle_titling.ttf) format("truetype");font-display:swap}
 :root{color-scheme:light;--bg:#F8F0DE;--s1:rgba(215,176,107,.14);--line:rgba(120,84,30,.14);--line2:rgba(120,84,30,.24);--glass:rgba(255,252,243,.62);--ink:#1C1714;--ink2:#5E5650;--ink3:#9A918A;--vino:#440303;--oro:#B98A3E;--ok:#3F7D3A;--bad:#C2412B;--ease:cubic-bezier(.16,1,.3,1)}
 *{box-sizing:border-box;min-width:0}
-html{background:var(--bg);color:var(--ink)}
-body{margin:0;background:transparent;font:400 15px/1.5 Lato,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+html{background:var(--bg);color:var(--ink);overflow-x:hidden;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{margin:0;overflow-x:hidden;overscroll-behavior-x:none;background:transparent;font:400 15px/1.5 Lato,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
 body::before{content:"";position:fixed;inset:-10%;z-index:0;pointer-events:none;filter:blur(70px);background:radial-gradient(38% 34% at 12% 8%,rgba(215,176,107,.75),transparent 70%),radial-gradient(34% 30% at 88% 22%,rgba(226,186,110,.7),transparent 70%),radial-gradient(40% 36% at 70% 92%,rgba(205,160,85,.55),transparent 70%),radial-gradient(30% 28% at 20% 80%,rgba(68,3,3,.07),transparent 70%)}
 body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.06;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
@@ -154,7 +154,7 @@ body.moviendo,body.moviendo *{cursor:grabbing!important}
   <div class="herr">
     <button type="button" class="link" id="copiarAnt">Copiar semana anterior</button>
     <button type="button" class="link" id="limpiar">Vaciar semana</button>
-    <span class="ayuda" style="margin:0">Toca un día para poner entrada y salida. Arrastra un día para moverlo a otro día o a otro barista.</span>
+    <span class="ayuda solo-pc" style="margin:0">Toca un día para poner entrada y salida. Arrastra un día para moverlo a otro día o a otro barista.</span><span class="ayuda solo-cel" style="margin:0">Desliza a los lados para cambiar de día.</span>
     <span class="estado" id="estado"><i></i><span>Todo guardado</span></span>
   </div>
 </section>
@@ -274,7 +274,79 @@ table.sis{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeri
 .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);z-index:50;background:var(--ink);color:#fff;font-weight:700;font-size:14px;padding:10px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s var(--ease);display:flex;gap:14px;align-items:center;box-shadow:0 10px 30px rgba(28,23,20,.25);max-width:calc(100% - 32px)}
 .toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast button{border:0;background:none;color:#F2C98A;font-weight:900;padding:4px}
+/* ── Celular: app tipo iPhone ── */
+.solo-cel{display:none}
+.tabbar{display:none}
+.mdias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:5px;border-radius:18px;margin-bottom:16px;background:rgba(255,252,243,.6);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.75);box-shadow:0 10px 30px -20px rgba(120,84,30,.4)}
+.mdias button{border:0;background:transparent;border-radius:13px;padding:7px 0 5px;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:62px;color:var(--ink2);transition:background .25s var(--ease),color .25s,transform .2s var(--ease)}
+.mdias button:active{transform:scale(.94)}
+.mdias small{font-size:11px;font-weight:700;color:var(--ink3)}
+.mdias b{font-size:20px;font-weight:900;line-height:1.1;color:var(--ink)}
+.mdias i{font-style:normal;font-size:10px;font-weight:700;color:var(--ink3);min-height:12px}
+.mdias button.hoy b{color:var(--vino)}
+.mdias button[aria-pressed=true]{background:var(--vino);box-shadow:0 6px 16px -6px rgba(68,3,3,.6)}
+.mdias button[aria-pressed=true] *{color:#fff!important}
+.mdias button[aria-pressed=true] i{color:rgba(255,255,255,.7)!important}
+.mtit{display:flex;align-items:baseline;justify-content:space-between;padding:0 4px;margin-bottom:6px}
+.mtit h2{margin:0;font-size:22px;font-weight:900;letter-spacing:-.01em}
+.mtit span{font-size:13px;color:var(--ink3);font-weight:700}
+.mlista{touch-action:pan-y}
+.mlista.entra-der{animation:entraD .32s var(--ease)}
+.mlista.entra-izq{animation:entraI .32s var(--ease)}
+@keyframes entraD{from{opacity:0;transform:translateX(28px)}}
+@keyframes entraI{from{opacity:0;transform:translateX(-28px)}}
+.mg{margin-top:14px}
+.mg h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;padding:0 6px;font-size:12px;font-weight:900;letter-spacing:.02em;color:var(--ink2);text-transform:uppercase}
+.mg h3 i{width:9px;height:9px;border-radius:50%}
+.mcard{border-radius:16px;overflow:hidden;background:var(--glass);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(255,255,255,.75);box-shadow:0 12px 30px -22px rgba(120,84,30,.45)}
+.mrow{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto 10px;gap:12px;align-items:center;min-height:62px;padding:10px 14px 10px 16px;border:0;background:transparent;text-align:left;position:relative;transition:background .15s}
+.mrow+.mrow::before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;background:var(--line)}
+.mrow:active{background:rgba(255,255,255,.65)}
+.mrow.fuera{opacity:.4}
+.mn b{display:block;font-size:16px;font-weight:700;color:var(--ink);line-height:1.25}
+.mn small{font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.mn small.ok{color:var(--ok);font-weight:700}.mn small.pasa{color:var(--bad);font-weight:700}
+.mrow .tr{display:grid;justify-items:end;gap:2px;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--c) 40%,rgba(255,255,255,.6))}
+.mrow .tr b{font-size:14px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.mrow .tr small{font-size:10px;font-weight:900;color:var(--ink2);text-transform:uppercase;letter-spacing:.03em}
+.descm{font-family:"BigNoodle",Impact,sans-serif;font-size:16px;letter-spacing:.05em;color:var(--ink2);padding:6px 10px;border-radius:10px;background:rgba(68,3,3,.08)}
+.masm{font-size:14px;font-weight:700;color:var(--oro)}
+.chev{width:8px;height:14px;color:var(--ink3);opacity:.6}
+.hoja::before{content:"";display:block;width:38px;height:5px;border-radius:3px;background:rgba(28,23,20,.16);margin:-10px auto 14px}
+@media(min-width:700px){.hoja::before{display:none}}
+.diasc .mv{background:transparent}
+@media(max-width:899px){
+  .solo-pc{display:none}.solo-cel{display:inline}
+  .tabs{display:none!important}
+  .barra-in{flex-wrap:nowrap;gap:8px;padding-top:8px;padding-bottom:8px}
+  .marca svg{width:76px}
+  .guarda{margin-left:auto}
+  #dockEnviar{display:none}
+  main{padding:16px 16px calc(96px + env(safe-area-inset-bottom,0))}
+  .cab{margin-bottom:12px;gap:10px}
+  .cab>div:first-child{width:100%}
+  .rnav h1{font-size:26px;flex:1}
+  .aviso-c{display:none}
+  .tiendas{display:flex;flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+  .tiendas::-webkit-scrollbar{display:none}
+  .tiendas button{flex:none}
+  .herr{margin-top:18px}
+  .estado{margin-left:0;width:100%}
+  .tabbar{display:grid;grid-template-columns:repeat(3,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;padding:6px 10px calc(6px + env(safe-area-inset-bottom,0));background:rgba(250,243,228,.72);backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);border-top:1px solid var(--line)}
+  .tabbar button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:50px;justify-content:center;color:var(--ink3);font-size:11px;font-weight:700;transition:color .2s,transform .2s var(--ease)}
+  .tabbar button:active{transform:scale(.92)}
+  .tabbar svg{width:25px;height:25px}
+  .tabbar button[aria-pressed=true]{color:var(--vino)}
+  .toast{bottom:calc(82px + env(safe-area-inset-bottom,0))}
+  .grid-eq,.env{margin-top:16px}
+  h1{font-size:28px}
+}
 </style>
+<nav class="tabbar" aria-label="Secciones">
+  <button type="button" data-v="semana" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Horario</span></button>
+  <button type="button" data-v="equipo" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2"/><circle cx="17" cy="9" r="2.6"/><path d="M16.2 14.2c2.5.2 4.2 1.9 4.8 4.8"/></svg><span>Equipo</span></button>
+  <button type="button" data-v="enviar" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 3.5 10 14M20.5 3.5l-6.5 17-3.6-6.9-6.9-3.6z"/></svg><span>Enviar</span></button>
+</nav>
 <div class="capa" id="capa" role="dialog" aria-modal="true" aria-labelledby="hojaTit"><div class="hoja" id="hoja"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
