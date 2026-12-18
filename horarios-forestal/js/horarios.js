@@ -293,6 +293,7 @@ function abrirDia(bid, d) {
           <button type="button" class="ficha descf${c0?.t === "desc" ? " act" : ""}" data-acc="desc"><b>Descanso</b><span>Día libre</span></button>
           <button type="button" class="ficha otrof" data-acc="otro"><b>Otro horario</b><span>Escribir horas</span></button></div>`}
 
+      ${c0 && !st.otro ? `<button type="button" class="link chico" data-acc="vaciar">Dejar libre este día</button>` : ""}
       <button type="button" class="link chico mas-op" data-acc="mas">${st.mas ? "Menos opciones" : "Más opciones"}</button>
       ${st.mas ? `<div class="masop"><span class="lbl2">Nota</span><input class="campo" id="hNota" maxlength="40" placeholder="Ej.: abre caja" value="${esc(st.nota)}">
         ${c0 ? `<span class="lbl2">Mover este día a</span><div class="diasr chicos">${SEMANA.map(i => `<button type="button" data-mv="${i}"${i === d ? " disabled" : ""}><small>${DIAS[i].slice(0, 1)}</small>${fechaDe(i).getDate()}</button>`).join("")}</div>
