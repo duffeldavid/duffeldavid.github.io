@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Horarios Forestal</title>
+<meta name="description" content="Horarios de baristas de Café Forestal: arma la semana por tienda, cuenta las 42 horas y envía el horario al grupo.">
+<meta property="og:title" content="Horarios Forestal">
+<meta name="theme-color" content="#0F0C0A">
+<link rel="icon" href="icono.png">
+<link rel="apple-touch-icon" href="icono.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;0,900;1,400&display=swap">
+<style>
+@font-face{font-family:"Kitten Swash Monoline";src:url(fonts/KittenSwashMonolineTrial.ttf) format("truetype");font-display:swap}
+@font-face{font-family:"BigNoodle";src:url(fonts/big_noodle_titling.ttf) format("truetype");font-display:swap}
+:root{color-scheme:dark;--bg:#0F0C0A;--s1:#17120F;--s2:#1F1814;--line:rgba(255,248,220,.09);--line2:rgba(255,248,220,.16);--fg:#FFF8DC;--fg2:rgba(255,248,220,.68);--fg3:rgba(255,248,220,.44);--oro:#D7B06B;--vino:#440303;--ok:#A3C48A;--warn:#E4A852;--bad:#E57F63;--ease:cubic-bezier(.16,1,.3,1);--k:"Kitten Swash Monoline","Snell Roundhand",cursive;--n:"BigNoodle","Oswald",Impact,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--fg)}
+body{margin:0;font:400 16px/1.5 Lato,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom,0)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.05;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--oro);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid var(--line2);background:transparent;padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;transition:transform .3s var(--ease),background .3s,border-color .3s}
+.btn:active{transform:scale(.97)}.btn.pri{background:var(--fg);color:var(--bg);border-color:var(--fg)}.btn.oro{background:var(--oro);color:#1b130c;border-color:var(--oro)}.btn.chico{min-height:36px;padding:6px 13px;font-size:13px}.btn svg{width:18px;height:18px}
+.campo{width:100%;min-height:44px;padding:10px 14px;border-radius:12px;border:1px solid var(--line2);background:rgba(0,0,0,.25);font-size:16px}
+.campo:focus{border-color:var(--oro);outline:none}
+.kitten{font-family:var(--k);font-weight:400}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.barra{position:sticky;top:0;z-index:20;background:rgba(15,12,10,.84);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0)}
+.barra-in{display:flex;align-items:center;gap:14px 18px;flex-wrap:wrap;padding:10px max(16px,env(safe-area-inset-right));padding-left:max(16px,env(safe-area-inset-left));max-width:1400px;margin:0 auto}
+.marca{display:flex;align-items:center;gap:12px;color:var(--fg);text-decoration:none}
+.marca svg{width:92px;height:auto;display:block}
+.marca span{padding-left:12px;border-left:1px solid var(--line2);font-size:12px;font-weight:700;color:var(--fg3)}
+.tabs{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--s1);border:1px solid var(--line);margin-left:auto}
+.tabs button{border:0;background:transparent;min-height:38px;padding:6px 15px;border-radius:999px;font-weight:700;font-size:13px;color:var(--fg2);transition:background .3s var(--ease),color .3s}
+.tabs button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+@media(max-width:560px){.tabs{margin-left:0;width:100%}.tabs button{flex:1}}
+main{position:relative;z-index:1;padding:24px max(16px,env(safe-area-inset-right)) 150px max(16px,env(safe-area-inset-left));max-width:1400px;margin:0 auto}
+</style>
+<header class="barra">
+  <div class="barra-in">
+    <a class="marca" href="#semana" aria-label="Horarios Forestal"><svg id="logoBarra" aria-hidden="true"></svg><span>Horarios de baristas</span></a>
+    <nav class="tabs" aria-label="Secciones">
+      <button type="button" data-v="semana" aria-pressed="true">Horario</button>
+      <button type="button" data-v="equipo" aria-pressed="false">Equipo</button>
+      <button type="button" data-v="enviar" aria-pressed="false">Enviar</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+<style>
+.cab{display:flex;align-items:flex-end;gap:16px 22px;flex-wrap:wrap;margin-bottom:20px}
+.cab .kitten{font-size:clamp(60px,9vw,104px);line-height:.8;transform:rotate(-4deg);transform-origin:left bottom;margin-right:4px}
+.rango{display:flex;flex-direction:column;gap:6px;padding-bottom:4px}
+.rnav{display:flex;align-items:center;gap:8px}
+.rnav h1{margin:0;font-size:clamp(22px,3vw,32px);font-weight:900;letter-spacing:-.01em;min-width:9ch;text-align:center}
+.flecha{width:44px;height:44px;border-radius:50%;border:1px solid var(--line2);background:transparent;display:grid;place-items:center}
+.flecha svg{width:16px;height:16px}
+.nota{margin:0;color:var(--fg2);font-size:14px}
+.nota button{background:none;border:0;color:var(--oro);font-weight:700;padding:0 2px;text-decoration:underline;text-underline-offset:3px;font-size:14px}
+.cifras{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.cifra{padding:9px 14px;border-radius:14px;background:var(--s1);border:1px solid var(--line);min-width:96px}
+.cifra b{display:block;font-size:22px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+.cifra span{font-size:12px;color:var(--fg3)}
+.cifra.alerta b{color:var(--warn)}
+@media(max-width:600px){.cifras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;margin-left:0}.cifra{min-width:0;padding:8px 10px}.cifra b{font-size:18px}.cifra span{font-size:11px;line-height:1.2;display:block}}
+.fila{display:flex;gap:8px 10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill{min-height:38px;padding:6px 14px;border-radius:999px;border:1px solid var(--line2);background:transparent;font-weight:700;font-size:13px;color:var(--fg2)}
+.pill[aria-pressed=true]{background:var(--s2);color:var(--fg);border-color:var(--oro)}
+.seg{display:flex;padding:3px;border-radius:999px;background:var(--s1);border:1px solid var(--line);margin-left:auto}
+.seg button{border:0;background:transparent;min-height:36px;padding:4px 14px;border-radius:999px;font-weight:700;font-size:13px;color:var(--fg2)}
+.seg button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.estado{font-size:12px;color:var(--fg3);display:inline-flex;align-items:center;gap:7px}
+.estado i{width:8px;height:8px;border-radius:50%;background:var(--fg3)}
+.estado.on i{background:var(--ok);box-shadow:0 0 0 4px rgba(163,196,138,.15)}
+</style>
+<section id="vSemana">
+  <div class="cab">
+    <span class="kitten">Horarios</span>
+    <div class="rango">
+      <div class="rnav">
+        <button type="button" class="flecha" id="antes" aria-label="Semana anterior"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 3 5 8l5 5"/></svg></button>
+        <h1 id="rango">—</h1>
+        <button type="button" class="flecha" id="despues" aria-label="Semana siguiente"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 3 5 5-5 5"/></svg></button>
+      </div>
+      <p class="nota" id="notaSem"></p>
+    </div>
+    <div class="cifras" id="cifras"></div>
+  </div>
+  <div class="fila">
+    <div class="pills" id="filtro" aria-label="Filtrar por sede"></div>
+    <div class="seg" id="modo"><button type="button" data-m="cal" aria-pressed="true">Calendario</button><button type="button" data-m="semana" aria-pressed="false">Por barista</button></div>
+  </div>
+
+<style>
+.malla-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:20px;background:linear-gradient(180deg,rgba(255,248,220,.035),rgba(255,248,220,.015))}
+table.malla{border-collapse:separate;border-spacing:0;width:100%;min-width:900px}
+.malla th,.malla td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.malla thead th{font-size:12px;color:var(--fg3);font-weight:700;text-align:center;padding:12px 6px 10px}
+.malla thead th b{display:block;font-size:20px;color:var(--fg);font-weight:900;line-height:1.1}
+.malla thead th.hoy b{color:var(--oro)}
+.malla thead th small{display:block;font-size:11px;color:var(--fg3);font-weight:400}
+.malla .nom{position:sticky;left:0;z-index:2;background:#140F0C;text-align:left;width:170px;padding-left:14px}
+.nom b{display:block;font-size:15px;font-weight:900;line-height:1.2}
+.nom small{font-size:12px;color:var(--fg3)}
+.nom small.mal{color:var(--warn);font-weight:700}
+.cont{display:block;margin-top:3px}
+.cont .num{font-size:13px;color:var(--fg2);font-variant-numeric:tabular-nums}
+.cont .num strong{font-size:17px;font-weight:900;color:var(--fg)}
+.barra-h{display:block;height:5px;border-radius:3px;background:rgba(255,248,220,.1);margin:4px 0 3px;overflow:hidden;max-width:140px}
+.barra-h i{display:block;height:100%;border-radius:3px;background:var(--oro);transition:width .4s var(--ease)}
+.cont.ok .barra-h i{background:var(--ok)}.cont.ok small{color:var(--ok);font-weight:700}.cont.ok .num strong{color:var(--ok)}
+.cont.pasa .barra-h i{background:var(--bad)}.cont.pasa .num strong{color:var(--bad)}
+.malla tr:last-child td{border-bottom:0}
+.celda{width:100%;min-height:58px;border-radius:12px;border:1px dashed var(--line2);background:transparent;padding:6px 8px;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:1px;transition:transform .2s var(--ease),border-color .2s,background .2s}
+.celda:hover{border-color:var(--fg3)}
+.celda:active{transform:scale(.96)}
+.celda.vacia::before{content:"+";color:var(--fg3);font-size:18px;text-align:center}
+.celda.t{border-style:solid;border-color:transparent;background:color-mix(in srgb,var(--c) 20%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent)}
+.celda.t b{font-size:13px;font-weight:900;color:color-mix(in srgb,var(--c) 70%,#fff)}
+.celda.t span{font-size:12px;color:var(--fg);font-variant-numeric:tabular-nums}
+.celda .sd{font-size:11px;color:var(--fg3);font-weight:700}
+.celda.desc{border-style:solid;border-color:var(--line);background:rgba(255,248,220,.03)}
+.celda.desc b{font-family:var(--k);font-weight:400;font-size:20px;line-height:1;color:var(--fg2)}
+.celda.otra{opacity:.35}
+.celda .nt{font-size:11px;color:var(--oro);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cob td{font-size:12px;color:var(--fg3);text-align:center}
+.cob td.nom{font-weight:700}
+.dias{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scroll-snap-type:x mandatory}
+.dias button{flex:1 0 64px;scroll-snap-align:start;border:1px solid var(--line2);background:transparent;border-radius:16px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:0;min-height:64px}
+.dias button small{font-size:11px;color:var(--fg3);font-weight:700}
+.dias button b{font-size:20px;font-weight:900;line-height:1.15}
+.dias button em{font-style:normal;font-size:11px;color:var(--fg3)}
+.dias button[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.dias button[aria-pressed=true] small,.dias button[aria-pressed=true] em{color:rgba(15,12,10,.6)}
+.dias button.hoy:not([aria-pressed=true]) b{color:var(--oro)}
+.lista{display:grid;gap:8px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px;align-items:center;padding:10px 10px 10px 16px;border-radius:18px;background:var(--s1);border:1px solid var(--line)}
+.item .celda{min-height:62px}
+.vacio{padding:34px 20px;text-align:center;border:1px dashed var(--line2);border-radius:20px;color:var(--fg2)}
+.vacio .kitten{display:block;font-size:44px;color:var(--fg);margin-bottom:6px}
+.resumen-dia{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.resumen-dia span{font-size:12px;padding:5px 10px;border-radius:999px;background:var(--s1);border:1px solid var(--line);color:var(--fg2)}
+.resumen-dia span b{color:var(--fg)}
+.herr{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.pills.tiendas .pill{min-height:48px;padding:8px 20px;font-size:15px;border-radius:16px}
+.pills.tiendas .pill[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.cal{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(186px,1fr);gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;scroll-padding-inline:2px}
+@media(max-width:700px){.cal{grid-auto-columns:78%}}
+.dcol{scroll-snap-align:start;background:var(--s1);border:1px solid var(--line);border-radius:20px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.dcol.hoy{border-color:var(--oro);box-shadow:0 0 0 1px var(--oro) inset}
+.dcab{display:flex;align-items:flex-end;justify-content:space-between;padding:2px 4px 4px}
+.dcab small{display:block;font-size:12px;color:var(--fg3);font-weight:700}
+.dcab b{font-size:30px;font-weight:900;line-height:1}
+.dcol.hoy .dcab b{color:var(--oro)}
+.dcab em{font-style:normal;font-size:12px;color:var(--fg3)}
+.slot{border-radius:14px;padding:9px;background:color-mix(in srgb,var(--c) 15%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 42%,transparent)}
+.slot.solo{background:transparent}
+.slot.dsc{--c:#FFF8DC;background:rgba(255,248,220,.03);box-shadow:inset 0 0 0 1px var(--line)}
+.shead{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap}
+.shead b{font-size:14px;font-weight:900;color:color-mix(in srgb,var(--c) 72%,#fff)}
+.shead b.kitten{font-size:22px;font-weight:400;line-height:1;color:var(--fg2)}
+.shead span{font-size:12px;color:var(--fg2);font-variant-numeric:tabular-nums}
+.gente{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.per{min-height:36px;padding:5px 12px;border-radius:999px;border:0;background:var(--fg);color:var(--bg);font-weight:900;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.per small{font-weight:700;font-size:11px;opacity:.65}
+.mas{width:100%;min-height:38px;margin-top:8px;border:1px dashed var(--line2);border-radius:10px;background:transparent;color:var(--fg2);font-size:13px;font-weight:700}
+.mas:hover{border-color:var(--fg2);color:var(--fg)}
+.elegir{display:grid;gap:6px}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;min-height:56px;padding:8px 14px;border-radius:14px;border:1px solid var(--line2);background:transparent;text-align:left;transition:background .2s,color .2s}
+.opt b{display:block;font-size:16px;font-weight:900}
+.opt small{display:block;font-size:12px;color:var(--fg3)}
+.opt .oh{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--fg2)}
+.opt .oh.tsis{max-height:260px;max-width:100%;overflow:auto;border:1px solid var(--line);border-radius:12px}
+table.sis{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+.sis th,.sis td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.sis th{position:sticky;top:0;background:var(--s2);color:var(--fg3);font-weight:700}
+.totsis{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.totsis span{font-size:12px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--fg2)}
+.totsis span.ok{color:var(--ok);border-color:rgba(163,196,138,.4)}.totsis span.pasa{color:var(--bad)}
+.ok{color:var(--ok)}.opt .oh.pasa{color:var(--bad)}
+.opt[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.opt[aria-pressed=true] small,.opt[aria-pressed=true] .oh{color:rgba(15,12,10,.62)}
+.opt[aria-pressed=true] .oh.pasa{color:#a3301c}
+.mas-b{border-style:dashed;grid-template-columns:1fr}.mas-b b{color:var(--oro)}
+.nuevo{display:flex;gap:8px}.nuevo .campo{flex:1}
+.nuevo[hidden]{display:none}
+</style>
+  <div id="vista"></div>
+  <div class="herr">
+    <button type="button" class="btn chico" id="copiarAnt">Copiar semana anterior</button>
+    <button type="button" class="btn chico" id="limpiar">Vaciar semana</button>
+    <span class="estado" id="estado"><i></i><span>Conectando…</span></span>
+  </div>
+</section>
+
+<style>
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:15;padding:10px max(12px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom,0)) max(12px,env(safe-area-inset-left));background:rgba(15,12,10,.9);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--line)}
+.dock-in{max-width:1400px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.dock-tit{font-size:12px;color:var(--fg3);font-weight:700;flex:none;line-height:1.2;width:62px}
+.pinceles{display:flex;gap:6px;overflow-x:auto;flex:1;padding:2px}
+.pincel{flex:none;min-height:44px;padding:5px 13px;border-radius:14px;border:1px solid var(--line2);background:transparent;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.15}
+.pincel b{font-size:13px;font-weight:900;display:flex;align-items:center;gap:6px}
+.pincel b i{width:9px;height:9px;border-radius:50%;background:var(--c,var(--fg3))}
+.pincel small{font-size:11px;color:var(--fg3);font-variant-numeric:tabular-nums}
+.pincel[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.pincel[aria-pressed=true] small{color:rgba(15,12,10,.6)}
+.dock .btn.oro{flex:none}
+.hrs{flex:none;display:grid;gap:2px;padding:6px 12px;border-radius:14px;border:1px solid var(--line);min-width:96px}
+.hrs b{font-size:13px;font-weight:900;line-height:1.1}
+.hrs small{font-size:11px;color:var(--fg3);font-variant-numeric:tabular-nums}
+.hrs small strong{font-size:14px;color:var(--fg)}
+.hrs i{display:block;height:4px;border-radius:2px;background:rgba(255,248,220,.1);overflow:hidden}
+.hrs u{display:block;height:100%;background:var(--oro)}
+.hrs.ok u{background:var(--ok)}.hrs.ok small strong{color:var(--ok)}
+.hrs.pasa u{background:var(--bad)}.hrs.pasa small strong{color:var(--bad)}
+@media(max-width:600px){.dock-tit{display:none}.dock .btn.oro span{display:none}.dock .btn.oro{padding:10px 13px}}
+</style>
+<div class="dock" id="dock">
+  <div class="dock-in">
+    <div class="dock-tit" id="dockTit">Toca un turno y pinta</div>
+    <div class="pinceles" id="pinceles"></div>
+    <button type="button" class="btn oro" id="dockEnviar" aria-label="Enviar al grupo"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 2.5 9 11M17.5 2.5l-5.5 15-3-6.5-6.5-3z"/></svg><span>Enviar al grupo</span></button>
+  </div>
+</div>
+
+<style>
+.grid-eq{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;align-items:start}
+.tarjeta{padding:18px;border-radius:22px;background:var(--s1);border:1px solid var(--line)}
+.tarjeta h2{margin:0 0 4px;font-size:20px;font-weight:900}
+.tarjeta>p{margin:0 0 14px;color:var(--fg2);font-size:14px}
+.reng{display:grid;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.reng.b{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 44px}
+.reng.s{grid-template-columns:minmax(0,1.6fr) minmax(0,.7fr) 44px}
+.reng.t{grid-template-columns:minmax(0,1fr) minmax(0,118px) minmax(0,118px) 44px}
+.reng.t .colores{grid-column:1/-1;display:flex;gap:6px}
+.colores button{width:30px;height:30px;border-radius:50%;border:2px solid transparent;background:var(--c)}
+.colores button[aria-pressed=true]{border-color:var(--fg);box-shadow:0 0 0 2px var(--bg) inset}
+.x{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--fg3);display:grid;place-items:center}
+.x:hover{color:var(--bad);border-color:var(--bad)}
+.agregar{display:flex;gap:8px;margin-top:10px}
+.agregar .campo{flex:1}
+select.campo{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--fg3) 50%),linear-gradient(135deg,var(--fg3) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
+input[type=time].campo{padding:8px 8px}
+.ayuda{font-size:13px;color:var(--fg3);margin:10px 0 0}
+</style>
+<section id="vEquipo" hidden>
+  <div class="cab"><span class="kitten">Equipo</span><p class="nota" style="padding-bottom:6px">Baristas, sedes y turnos. Lo que cambies aquí se usa en todo el horario.</p></div>
+  <div class="grid-eq">
+    <div class="tarjeta"><h2>Baristas</h2><p>Su sede habitual se pone sola al pintar turnos.</p><div id="listaB"></div>
+      <form class="agregar" id="formB"><input class="campo" id="nuevoB" placeholder="Nombre del barista" autocomplete="off"><button class="btn pri" type="submit">Agregar</button></form></div>
+    <div class="tarjeta"><h2>Turnos</h2><p>Horas de entrada y salida de cada turno.</p><div id="listaT"></div>
+      <form class="agregar" id="formT"><input class="campo" id="nuevoT" placeholder="Nombre del turno" autocomplete="off"><button class="btn pri" type="submit">Agregar</button></form></div>
+    <div class="tarjeta"><h2>Sedes</h2><p>La sigla aparece en las casillas cuando ves todas las sedes.</p><div id="listaS"></div>
+      <form class="agregar" id="formS"><input class="campo" id="nuevoS" placeholder="Nombre de la sede" autocomplete="off"><button class="btn pri" type="submit">Agregar</button></form>
+      <div class="reng" style="grid-template-columns:minmax(0,1fr) 110px;margin-top:14px"><label for="limite" style="font-size:14px;color:var(--fg2)">Tope de horas por semana</label><input class="campo" id="limite" type="number" min="1" max="80" step="1"></div>
+      <p class="ayuda">En Colombia la jornada máxima es de 42 horas semanales desde julio de 2026. Las horas que superen el tope se marcan en el horario.</p></div>
+  </div>
+</section>
+
+<style>
+.env{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:22px;align-items:start}
+@media(max-width:860px){.env{grid-template-columns:minmax(0,1fr)}}
+.lienzo{border-radius:20px;overflow:hidden;border:1px solid var(--line);background:var(--s1)}
+.lienzo img{display:block;width:100%;height:auto}
+.pasos{display:grid;gap:12px}
+.paso{overflow:hidden;padding:16px 18px;border-radius:20px;background:var(--s1);border:1px solid var(--line)}
+.paso h3{margin:0 0 8px;font-size:16px;font-weight:900}
+.paso p{margin:0 0 10px;font-size:14px;color:var(--fg2)}
+.paso .btn{width:100%}
+textarea.campo{min-height:150px;font-size:13px;line-height:1.45;resize:vertical}
+.ok{color:var(--ok);font-size:13px;font-weight:700;min-height:1.2em;margin:8px 0 0}
+</style>
+<section id="vEnviar" hidden>
+  <div class="cab"><span class="kitten">Enviar</span><p class="nota" style="padding-bottom:6px" id="envRango">La imagen del horario, lista para el grupo de baristas.</p></div>
+  <div class="env">
+    <div class="lienzo"><img id="imgHorario" alt="Imagen del horario de la semana"></div>
+    <div class="pasos">
+      <div class="paso"><h3>1 · Elige qué horario enviar</h3><div class="pills" id="envSede"></div></div>
+      <div class="paso"><h3>2 · Envíalo al grupo</h3><p>En el celular se abre el menú de compartir: elige WhatsApp y el grupo de baristas. En el computador se descarga la imagen.</p>
+        <button type="button" class="btn oro" id="btnImagen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 2.5 9 11M17.5 2.5l-5.5 15-3-6.5-6.5-3z"/></svg>Enviar imagen al grupo</button>
+        <p class="ok" id="okImg"></p>
+        <p class="ayuda" id="ayudaImg">Si no se abre WhatsApp, mantén presionada la imagen y elige Compartir.</p></div>
+      <div class="paso"><h3>Para cargar en el sistema</h3><p>Una fila por turno con entrada, salida y horas. Cópiala y pégala en Excel o en el sistema.</p>
+        <div class="totsis" id="totSis"></div>
+        <div class="tsis" id="tablaSis"></div>
+        <div class="horas" style="margin-top:8px"><button type="button" class="btn pri" id="btnSis">Copiar tabla</button><button type="button" class="btn" id="btnCsv">Descargar Excel (CSV)</button></div><p class="ok" id="okSis"></p></div>
+      <div class="paso"><h3>También en texto</h3><p>Para pegar como mensaje debajo de la imagen.</p>
+        <textarea class="campo" id="texto" readonly></textarea>
+        <button type="button" class="btn" id="btnTexto" style="margin-top:8px">Copiar texto</button><p class="ok" id="okTxt"></p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<style>
+.capa{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s}
+.capa.on{opacity:1;pointer-events:auto}
+.hoja{width:min(560px,100%);max-height:92vh;overflow:auto;background:var(--s2);border:1px solid var(--line2);border-radius:26px 26px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0));transform:translateY(30px);transition:transform .4s var(--ease)}
+.capa.on .hoja{transform:none}
+@media(min-width:700px){.capa{align-items:center}.hoja{border-radius:26px}}
+.hoja h2{margin:0;font-size:24px;font-weight:900}
+.hoja h2 .kitten{font-size:30px;font-weight:400;margin-left:6px;color:var(--oro)}
+.hoja .sub{margin:2px 0 14px;color:var(--fg2);font-size:14px}
+.hoja .lbl{display:block;font-size:13px;font-weight:700;color:var(--fg3);margin:14px 0 6px}
+.opciones{display:flex;gap:6px;flex-wrap:wrap}
+.opciones .pincel{min-width:100px}
+.horas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pie{display:flex;gap:8px;margin-top:18px}
+.pie .btn{flex:1}
+</style>
+<div class="capa" id="capa" role="dialog" aria-modal="true" aria-labelledby="hojaTit"><div class="hoja" id="hoja"></div></div>
+
+<style>
+.toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);z-index:50;background:var(--fg);color:var(--bg);font-weight:700;font-size:14px;padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s var(--ease);display:flex;gap:12px;align-items:center}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{border:0;background:none;color:var(--vino);font-weight:900;text-decoration:underline;padding:4px}
+</style>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/logo.js"></script>
+<script src="js/horarios.js"></script>
+</body>
+</html>
