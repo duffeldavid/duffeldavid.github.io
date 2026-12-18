@@ -68,7 +68,7 @@ const API = (location.hostname === "localhost" || location.hostname === "127.0.0
 let V = 0, nube = false, guardando = false;
 function porDefecto() {
   const sedes = [
-    { id: "qu", nombre: "La Quinta", corto: "QU", color: COLORES[0] },
+    { id: "qu", nombre: "LA QUINTA", corto: "QU", color: COLORES[0] },
     { id: "ak", nombre: "Alkosto", corto: "AK", color: COLORES[2] },
     { id: "cc", nombre: "Club del Comercio", corto: "CC", color: COLORES[1] },
     { id: "al", nombre: "Aldea", corto: "AL", color: COLORES[4] },
@@ -77,7 +77,7 @@ function porDefecto() {
   const lista = [["Jeimeth Tatiana", "qu"], ["José Fernando", "qu", "lider"],
     ["Nayla Suárez", "ak", "lider"], ["Elohim Rondón", "ak"],
     ["Juan Pablo", "cc", "lider"], ["María Alejandra", "cc"], ["Valentina Bautista", "cc"],
-    ["Isabell", "al", "lider"],
+    ["Isabel Restrepo", "al", "lider"],
     ["Marta Sarmiento", "ba", "lider"], ["Ana García", "ba"],
     ["Alixon Cavas", "ro"], ["Natalia Rojas", "ro"], ["Diego Díaz", "ro"], ["William Duarte", "ro"]];
   return {
@@ -167,6 +167,7 @@ function sedePara(b, d) {
   return sedes()[0]?.id || "";
 }
 
+const liderHTML = g => { const l = g.bars.find(b => b.rol === "lider"); return l ? `<span class="lidr">★ Líder · ${esc(l.nombre)}</span>` : ""; };
 const rolHTML = b => b?.rol ? `<em class="rolt ${b.rol}">${b.rol === "lider" ? "Líder" : "Auxiliar"}</em>` : "";
 const iniciales = n => String(n).split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
 const colorDe = b => sede(b?.grupo)?.color || "#D6C29C";
@@ -231,7 +232,7 @@ function pintarMovil() {
   const enTurno = i => S.bars.filter(b => { const c = celda(b.id, i); return c?.t === "w" && (S.filtro === "todas" || c.sede === S.filtro); }).length;
   v.innerHTML = `<div class="mdias" id="mdias">${SEMANA.map(i => { const f = fechaDe(i); return `<button type="button" data-dia="${i}" aria-pressed="${i === d}" class="${claveDe(f) === hoy ? "hoy" : ""}"><small>${DIAS[i]}</small><b>${f.getDate()}</b><i>${enTurno(i) || ""}</i></button>`; }).join("")}</div>
     <div class="mtit"><h2>${DIAS_L[d]} ${fechaDe(d).getDate()}</h2><span>${enTurno(d)} en turno</span></div>
-    <div class="mlista" id="mlista">${gs.length ? gs.map(g => { const n = g.bars.filter(b => { const c = celda(b.id, d); return c?.t === "w"; }).length; return `<section class="mg" style="--c:${esc(g.color || "#D6C29C")}"><header class="mgcab"><b>${esc(g.nombre)}</b><span><strong>${n}</strong> de ${g.bars.length} en turno</span><button type="button" class="link chico" data-addb="${esc(g.id)}">+ Barista</button></header><div class="mcard">${g.bars.map(b => htmlFila(b, d)).join("")}</div>${n ? `<div class="escala"><span>5:00</span><span>12:00</span><span>17:00</span><span>23:00</span></div>` : ""}</section>`; }).join("") : `<div class="vacio"><b>Nadie en esta tienda</b>Ningún barista trabaja en ella esta semana.</div>`}</div>`;
+    <div class="mlista" id="mlista">${gs.length ? gs.map(g => { const n = g.bars.filter(b => { const c = celda(b.id, d); return c?.t === "w"; }).length; return `<section class="mg" style="--c:${esc(g.color || "#D6C29C")}"><header class="mgcab"><b>${esc(g.nombre)}</b><span><strong>${n}</strong> de ${g.bars.length} en turno</span>${liderHTML(g)}<button type="button" class="link chico" data-addb="${esc(g.id)}">+ Barista</button></header><div class="mcard">${g.bars.map(b => htmlFila(b, d)).join("")}</div>${n ? `<div class="escala"><span>5:00</span><span>12:00</span><span>17:00</span><span>23:00</span></div>` : ""}</section>`; }).join("") : `<div class="vacio"><b>Nadie en esta tienda</b>Ningún barista trabaja en ella esta semana.</div>`}</div>`;
 }
 function pintarTabla() {
   const gs = grupos(), v = $("#vista"), hoy = claveDe(new Date());
@@ -242,7 +243,7 @@ function pintarTabla() {
     <colgroup><col class="c-b">${SEMANA.map(() => `<col class="c-h"><col class="c-h">`).join("")}<col class="c-x"></colgroup>
     <thead><tr><th rowspan="2" class="st st2">Barista</th>${SEMANA.map(i => { const f = fechaDe(i); return `<th colspan="2" class="dcab${claveDe(f) === hoy ? " hoy" : ""}">${DIAS_L[i]}<small>${fCorta(f)}</small></th>`; }).join("")}<th rowspan="2" class="hcab">Horas</th></tr>
     <tr class="es">${SEMANA.map(() => `<th>Entrada</th><th>Salida</th>`).join("")}</tr></thead>
-    <tbody>${gs.map(g => `<tr class="gcab" style="--c:${esc(g.color || "#D6C29C")}"><th colspan="16"><div><b>${esc(g.nombre)}</b><span>${g.bars.length} barista${g.bars.length === 1 ? "" : "s"}</span><button type="button" class="link chico" data-addb="${esc(g.id)}">+ Barista</button></div></th></tr>` + g.bars.map((b, j) => `<tr data-fila="${esc(b.id)}" style="--c:${esc(g.color || "#D6C29C")}"><th class="st st2 nom"><button type="button" class="nomb" data-sem="${esc(b.id)}"><i class="av" style="--c:${esc(colorDe(b))}">${esc(iniciales(b.nombre))}</i><span>${esc(b.nombre)}${rolHTML(b)}</span></button></th>${SEMANA.map(i => htmlDia(b, i)).join("")}${htmlHoras(b)}</tr>`).join("")).join("")}</tbody></table></div>`;
+    <tbody>${gs.map(g => `<tr class="gcab" style="--c:${esc(g.color || "#D6C29C")}"><th colspan="16"><div><b>${esc(g.nombre)}</b><span>${g.bars.length} barista${g.bars.length === 1 ? "" : "s"}</span>${liderHTML(g)}<button type="button" class="link chico" data-addb="${esc(g.id)}">+ Barista</button></div></th></tr>` + g.bars.map((b, j) => `<tr data-fila="${esc(b.id)}" style="--c:${esc(g.color || "#D6C29C")}"><th class="st st2 nom"><button type="button" class="nomb" data-sem="${esc(b.id)}"><i class="av" style="--c:${esc(colorDe(b))}">${esc(iniciales(b.nombre))}</i><span>${esc(b.nombre)}${rolHTML(b)}</span></button></th>${SEMANA.map(i => htmlDia(b, i)).join("")}${htmlHoras(b)}</tr>`).join("")).join("")}</tbody></table></div>`;
   const w = $("#tablaWrap");
   if (sc != null) w.scrollLeft = sc;
   else if (!pintarTabla.hecho) { pintarTabla.hecho = true; const i = new Date().getDay(), th = $$(".dcab", w)[i]; if (th && S.key === claveDe(domingoDe(new Date())) && w.scrollWidth > w.clientWidth + 20) w.scrollLeft = Math.max(0, th.offsetLeft - 210); }
