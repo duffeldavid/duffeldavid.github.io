@@ -44,6 +44,11 @@ a.btn{text-decoration:none}a.btn[data-off]{opacity:.6}
 .acc-go svg{width:17px;height:17px}
 .acc-msg{min-height:1.3em;margin:12px 0 0;font-size:13px;font-weight:600;color:var(--bad)}
 body.bloqueado{overflow:hidden}
+/* ── Botones en cristal líquido oscuro (legibles, texto blanco) ── */
+.btn,.btn.pri,.guardar.sucio,.acc-go,.pill[aria-pressed=true]{background:linear-gradient(160deg,rgba(104,30,30,.80),rgba(36,4,4,.86))!important;color:#fff!important;-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);border:.5px solid rgba(255,255,255,.30);box-shadow:0 10px 24px -10px rgba(40,4,4,.55),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.25)!important;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.btn:hover,.btn.pri:hover,.guardar.sucio:hover{background:linear-gradient(160deg,rgba(128,40,40,.86),rgba(52,8,8,.9))!important}
+.pill[aria-pressed=true] small{color:rgba(255,255,255,.85)}
+.btn svg,.guardar svg{color:#fff}
 </style>
 </head>
 <body>

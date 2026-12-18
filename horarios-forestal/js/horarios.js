@@ -529,6 +529,7 @@ function logoCanvas(ctx, left, top, ancho, color) { const L = LOGO(); if (!L) re
 const LATO = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif';
 const mezcla = (a, b, t) => { const n = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = n(a), B = n(b); return `rgb(${A.map((v, i) => Math.round(v * t + B[i] * (1 - t))).join(",")})`; };
 const ajustar = (c, txt, max, px, peso) => { let s = px; do { c.font = `${peso} ${s}px ${LATO}`; s--; } while (c.measureText(txt).width > max && s > 9); };
+const vidrio = (c, x, y, w, h, r) => { const g = c.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, "rgba(104,30,30,.80)"); g.addColorStop(1, "rgba(36,4,4,.86)"); rr(c, x, y, w, h, r); c.fillStyle = g; c.fill(); rr(c, x + 1, y + 1, w - 2, h - 2, r - 1); c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 2; c.stroke(); };
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); };
 let fuentesOk = null;
 const cargarFuentes = () => fuentesOk ||= Promise.all([`900 30px ${LATO}`, `700 30px ${LATO}`, `400 30px ${LATO}`].map(f => document.fonts.load(f).catch(() => {})));
@@ -548,8 +549,8 @@ async function dibujarImagen(fs) {
   c.font = `700 30px ${LATO}`; c.fillStyle = "rgba(68,3,3,.78)"; c.fillText(("Semana " + rangoTxt(S.key, true)).toUpperCase(), pad, SB);
   const tienda = fs === "todas" ? "Todas las tiendas" : sede(fs)?.nombre || "";
   c.font = `700 24px ${LATO}`; const tw = c.measureText(tienda).width, pw = tw + 48;
-  c.fillStyle = VINO; rr(c, W - pad - pw, 40, pw, 54, 27); c.fill();
-  c.fillStyle = CREMA; c.textAlign = "center"; c.fillText(tienda, W - pad - pw / 2, 75);
+  vidrio(c, W - pad - pw, 40, pw, 54, 27);
+  c.fillStyle = "#FFFFFF"; c.textAlign = "center"; c.fillText(tienda, W - pad - pw / 2, 75);
   c.textAlign = "right"; c.font = `italic 400 22px ${LATO}`; c.fillStyle = "rgba(68,3,3,.65)"; c.fillText("Los horarios están sujetos a cambios según las necesidades.", W - pad, 122);
   c.fillStyle = "rgba(68,3,3,.15)"; c.fillRect(pad, RULE, W - pad * 2, 2);
   // cabecera de la semana
@@ -575,7 +576,7 @@ async function dibujarImagen(fs) {
     c.font = `400 22px ${LATO}`; c.fillStyle = "rgba(68,3,3,.6)";
     const cnt = `${g.bars.length} barista${g.bars.length === 1 ? "" : "s"}`; c.fillText(cnt, bx, y + 56); bx += c.measureText(cnt).width + 22;
     const lider = g.bars.find(b => b.rol === "lider");
-    if (lider) { const txt = `★ Líder · ${lider.nombre}`; c.font = `700 20px ${LATO}`; const tw = c.measureText(txt).width; c.fillStyle = "rgba(110,80,52,.85)"; rr(c, bx, y + 28, tw + 34, 40, 20); c.fill(); c.fillStyle = "#FFFFFF"; c.fillText(txt, bx + 17, y + 55); }
+    if (lider) { const txt = `★ Líder · ${lider.nombre}`; c.font = `700 20px ${LATO}`; const tw = c.measureText(txt).width; vidrio(c, bx, y + 28, tw + 34, 40, 20); c.fillStyle = "#FFFFFF"; c.fillText(txt, bx + 17, y + 55); }
     y += bandH;
     g.bars.forEach((b, r) => {
       const yy = y + r * filaH, cy = yy + filaH / 2;
@@ -585,7 +586,7 @@ async function dibujarImagen(fs) {
       c.fillStyle = mezcla(col, CREMA, .6); c.beginPath(); c.arc(pad + 56, cy, 26, 0, 7); c.fill();
       c.fillStyle = VINO; c.textAlign = "center"; c.font = `900 19px ${LATO}`; c.fillText(ini, pad + 56, cy + 7);
       c.textAlign = "left"; c.fillStyle = VINO; ajustar(c, b.nombre, bW - 170, 26, 900); c.fillText(b.nombre, pad + 96, cy + 9);
-      if (b.rol === "lider") { const nw = c.measureText(b.nombre).width; c.font = `800 15px ${LATO}`; const lt = "Líder", lw = c.measureText(lt).width, lx = pad + 96 + nw + 12; c.fillStyle = "rgba(110,80,52,.85)"; rr(c, lx, cy - 13, lw + 22, 26, 13); c.fill(); c.fillStyle = "#FFFFFF"; c.fillText(lt, lx + 11, cy + 5); }
+      if (b.rol === "lider") { const nw = c.measureText(b.nombre).width; c.font = `800 15px ${LATO}`; const lt = "Líder", lw = c.measureText(lt).width, lx = pad + 96 + nw + 12; vidrio(c, lx, cy - 13, lw + 22, 26, 13); c.fillStyle = "#FFFFFF"; c.fillText(lt, lx + 11, cy + 5); }
       SEMANA.forEach(i => {
         const cel = celda(b.id, i), x = x0 + colW * 2 * i;
         if (!cel) return;
