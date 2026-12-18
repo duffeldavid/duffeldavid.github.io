@@ -522,8 +522,9 @@ const cargarFuentes = () => fuentesOk ||= Promise.all([`900 30px ${LATO}`, `700 
 async function dibujarImagen(fs) {
   await cargarFuentes();
   const gs = grupos(fs), filas = gs.reduce((n, g) => n + g.bars.length, 0);
-  const W = 2000, pad = 50, tW = 70, bW = 250, xW = 120, colW = (W - pad * 2 - tW - bW - xW) / 14, filaH = 74, top = 250, HDR = 112;
-  const H = top + HDR + Math.max(1, filas) * filaH + 120;
+  const W = 2000, pad = 50, bW = 330, xW = 150, colW = (W - pad * 2 - bW - xW) / 14, filaH = 78, bandH = 60, top = 250, HDR = 112;
+  const x0 = pad + bW, xH = W - pad - xW;
+  const H = top + HDR + gs.length * bandH + Math.max(1, filas) * filaH + 130;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d");
   c.fillStyle = CREMA; c.fillRect(0, 0, W, H);
   logoCanvas(c, pad, 46, 260, VINO);
@@ -532,41 +533,58 @@ async function dibujarImagen(fs) {
   c.font = `900 46px ${LATO}`; c.fillText(("Semana " + rangoTxt(S.key, true)).toUpperCase(), pad + 300, 205);
   c.textAlign = "right"; c.font = `700 28px ${LATO}`; c.fillText(fs === "todas" ? "Todas las tiendas" : sede(fs)?.nombre || "", W - pad, 150);
   c.font = `400 22px ${LATO}`; c.fillStyle = "rgba(68,3,3,.7)"; c.fillText("Los horarios están sujetos a cambios según las necesidades.", W - pad, 195);
-  // cabecera
-  let y = top; const x0 = pad + tW + bW;
-  c.fillStyle = VINO; rr(c, pad, y, W - pad * 2, HDR, 16); c.fill();
-  c.fillStyle = CREMA; c.textAlign = "center";
-  c.font = `900 22px ${LATO}`; c.textAlign = "left"; c.fillText("BARISTA", pad + tW + 14, y + 66); c.textAlign = "center"; c.fillText("HORAS", W - pad - xW / 2, y + 66);
-  SEMANA.forEach(i => { const f = fechaDe(i), cx = x0 + colW * (i * 2 + 1); c.font = `900 24px ${LATO}`; c.fillText(DIAS_L[i].toUpperCase(), cx, y + 36); c.font = `700 19px ${LATO}`; c.fillText(fCorta(f), cx, y + 60); c.font = `700 15px ${LATO}`; c.fillStyle = "rgba(255,248,220,.75)"; c.fillText("Entrada", cx - colW / 2, y + 92); c.fillText("Salida", cx + colW / 2, y + 92); c.fillStyle = CREMA; });
+  // cabecera de la semana
+  let y = top;
+  c.fillStyle = "rgba(255,255,255,.55)"; rr(c, pad, y, W - pad * 2, HDR, 18); c.fill();
+  c.fillStyle = VINO; c.textAlign = "left"; c.font = `900 26px ${LATO}`; c.fillText("Barista", pad + 28, y + 64);
+  c.textAlign = "center"; c.fillText("Horas", xH + xW / 2, y + 64);
+  SEMANA.forEach(i => {
+    const f = fechaDe(i), cx = x0 + colW * (2 * i + 1);
+    c.fillStyle = VINO; c.font = `900 24px ${LATO}`; c.fillText(DIAS_L[i].toUpperCase(), cx, y + 40);
+    c.font = `700 18px ${LATO}`; c.fillStyle = "rgba(68,3,3,.7)"; c.fillText(fCorta(f), cx, y + 64);
+    c.font = `700 15px ${LATO}`; c.fillText("Entrada", cx - colW / 2, y + 98); c.fillText("Salida", cx + colW / 2, y + 98);
+  });
+  c.fillStyle = "rgba(68,3,3,.12)"; for (let i = 0; i <= 7; i++) c.fillRect(x0 + colW * 2 * i, y + 14, 1, HDR - 28);
   y += HDR;
+  // bandas por tienda y filas de baristas
   gs.forEach(g => {
-    const gh = g.bars.length * filaH;
-    c.fillStyle = g.color ? mezcla(g.color, CREMA, .75) : "rgba(68,3,3,.12)"; c.fillRect(pad, y, tW, gh);
-    c.save(); c.translate(pad + tW / 2 + 8, y + gh / 2); c.rotate(-Math.PI / 2); c.fillStyle = VINO; c.textAlign = "center";
-    let fz = 28; c.font = `900 ${fz}px ${LATO}`; while (c.measureText(g.nombre.toUpperCase()).width > gh - 12 && fz > 12) { fz--; c.font = `900 ${fz}px ${LATO}`; } c.fillText(g.nombre.toUpperCase(), 0, 0); c.restore();
+    const col = g.color || "#D6C29C", gh = g.bars.length * filaH;
+    c.fillStyle = mezcla(col, CREMA, .5); c.fillRect(pad, y, W - pad * 2, bandH);
+    c.textAlign = "left"; c.fillStyle = VINO; c.font = `900 30px ${LATO}`;
+    const nom = (g.nombre || "").toUpperCase(); c.fillText(nom, pad + 28, y + 40);
+    const nw = c.measureText(nom).width; c.font = `400 20px ${LATO}`; c.fillStyle = "rgba(68,3,3,.6)";
+    c.fillText(`${g.bars.length} barista${g.bars.length === 1 ? "" : "s"}`, pad + 28 + nw + 18, y + 40);
+    y += bandH;
     g.bars.forEach((b, r) => {
-      const yy = y + r * filaH;
-      c.fillStyle = r % 2 ? "rgba(68,3,3,.035)" : "rgba(255,255,255,.35)"; c.fillRect(pad + tW, yy, W - pad * 2 - tW, filaH);
-      c.textAlign = "left"; c.fillStyle = VINO; ajustar(c, b.nombre, bW - 24, 24, 900); c.fillText(b.nombre, pad + tW + 14, yy + filaH / 2 + 8);
+      const yy = y + r * filaH, cy = yy + filaH / 2;
+      c.fillStyle = r % 2 ? "rgba(251,241,220,.9)" : "rgba(255,252,240,.9)"; c.fillRect(pad, yy, W - pad * 2, filaH);
+      c.fillStyle = col; c.fillRect(pad, yy, 6, filaH);
+      const ini = b.nombre.split(" ").filter(Boolean).slice(0, 2).map(p => p[0]).join("").toUpperCase();
+      c.fillStyle = mezcla(col, CREMA, .6); c.beginPath(); c.arc(pad + 56, cy, 26, 0, 7); c.fill();
+      c.fillStyle = VINO; c.textAlign = "center"; c.font = `900 19px ${LATO}`; c.fillText(ini, pad + 56, cy + 7);
+      c.textAlign = "left"; c.fillStyle = VINO; ajustar(c, b.nombre, bW - 120, 24, 900); c.fillText(b.nombre, pad + 96, cy + 8);
       SEMANA.forEach(i => {
-        const cel = celda(b.id, i), x = x0 + colW * i * 2;
+        const cel = celda(b.id, i), x = x0 + colW * 2 * i;
         if (!cel) return;
-        if (cel.t === "desc") { c.fillStyle = "rgba(68,3,3,.16)"; rr(c, x + 4, yy + 5, colW * 2 - 8, filaH - 10, 10); c.fill(); c.fillStyle = "rgba(68,3,3,.75)"; c.textAlign = "center"; c.font = `900 26px ${LATO}`; c.fillText("DESCANSO", x + colW, yy + filaH / 2 + 9); return; }
+        if (cel.t === "desc") { c.fillStyle = "rgba(68,3,3,.14)"; rr(c, x + 4, yy + 6, colW * 2 - 8, filaH - 12, 12); c.fill(); c.fillStyle = "rgba(68,3,3,.75)"; c.textAlign = "center"; c.font = `900 22px ${LATO}`; c.fillText("DESCANSO", x + colW, cy + 8); return; }
         const fuera = fs !== "todas" && cel.sede !== fs, s = sede(cel.sede);
         c.globalAlpha = fuera ? .35 : 1;
-        c.fillStyle = mezcla(s?.color || "#D6C29C", CREMA, .55); rr(c, x + 4, yy + 5, colW * 2 - 8, filaH - 10, 10); c.fill();
+        c.fillStyle = mezcla(s?.color || "#D6C29C", CREMA, .55); rr(c, x + 4, yy + 6, colW * 2 - 8, filaH - 12, 12); c.fill();
         c.fillStyle = VINO; c.textAlign = "center"; c.font = `700 21px ${LATO}`;
         const tr = cel.tramos || [];
-        const ys = tr.length > 1 ? [yy + 31, yy + 58] : [yy + filaH / 2 + 8];
+        const ys = tr.length > 1 ? [yy + 30, yy + 60] : [cy + 8];
         tr.slice(0, 2).forEach((t, k) => { c.fillText(hh(t.ini), x + colW / 2, ys[k]); c.fillText(hh(t.fin), x + colW * 1.5, ys[k]); });
-        if (b.grupo !== cel.sede && s) { c.font = `900 12px ${LATO}`; c.fillStyle = "rgba(68,3,3,.6)"; c.textAlign = "right"; c.fillText(s.corto, x + colW * 2 - 10, yy + 19); }
+        if (b.grupo !== cel.sede && s) { c.font = `900 12px ${LATO}`; c.fillStyle = "rgba(68,3,3,.6)"; c.textAlign = "right"; c.fillText(s.corto, x + colW * 2 - 10, yy + 18); }
         c.globalAlpha = 1;
       });
-      const h = horasDe(b.id).h, L = limite();
-      c.textAlign = "center"; c.fillStyle = h > L + .05 ? "#B33A23" : Math.abs(h - L) < .05 ? "#2F6B2B" : VINO;
-      c.font = `900 24px ${LATO}`; c.fillText(fmtHoras(h), W - pad - xW / 2, yy + filaH / 2 + 2); c.font = `400 15px ${LATO}`; c.fillStyle = "rgba(68,3,3,.6)"; c.fillText(`de ${L} h`, W - pad - xW / 2, yy + filaH / 2 + 24);
+      const h = horasDe(b.id).h, L = limite(), estado = h > L + .05 ? "#B33A23" : Math.abs(h - L) < .05 ? "#2F6B2B" : VINO;
+      c.textAlign = "center"; c.fillStyle = estado;
+      c.font = `900 24px ${LATO}`; c.fillText(fmtHoras(h), xH + xW / 2, cy - 2);
+      c.font = `400 15px ${LATO}`; c.fillStyle = "rgba(68,3,3,.6)"; c.fillText(`de ${L} h`, xH + xW / 2, cy + 16);
+      c.fillStyle = "rgba(68,3,3,.1)"; rr(c, xH + 26, yy + filaH - 12, xW - 52, 6, 3); c.fill();
+      c.fillStyle = estado; rr(c, xH + 26, yy + filaH - 12, (xW - 52) * Math.min(1, h / L), 6, 3); c.fill();
+      c.fillStyle = "rgba(68,3,3,.1)"; c.fillRect(pad, yy + filaH - 1, W - pad * 2, 1);
     });
-    c.fillStyle = "rgba(68,3,3,.25)"; c.fillRect(pad, y + gh - 1, W - pad * 2, 2);
     y += gh;
   });
   if (!filas) { c.textAlign = "center"; c.fillStyle = VINO; c.font = `italic 400 26px ${LATO}`; c.fillText("Sin baristas en este horario", W / 2, y + 50); y += filaH; }
