@@ -255,8 +255,8 @@ function pintarCal(fechas, hoy) {
     const n = S.bars.filter(b => { const c = celda(b.id, d); return c && c.t !== "desc" && c.sede === sd; }).length;
     const desc = enSlot(sd, d, "desc").filter(b => deTienda.has(b.id));
     return `<div class="dcol${claveDe(f) === hoy ? " hoy" : ""}"><div class="dcab"><span><small>${DIAS[d]}</small><b>${f.getDate()}</b></span><em>${n ? n + " en turno" : ""}</em></div>
-      ${turnos().map(t => { const g = enSlot(sd, d, t.id); return `<div class="slot${g.length ? "" : " solo"}" style="--c:${esc(t.color)}"><div class="shead"><i></i><b>${esc(t.nombre)}</b><span>${hora12(t.ini)} – ${hora12(t.fin)}</span></div>${g.length ? `<div class="gente">${g.map(b => chip(b, d)).join("")}</div>` : ""}<button type="button" class="mas" data-slot="${esc(t.id)}" data-d="${d}">${g.length ? "+ Agregar" : "+ Asignar barista"}</button></div>`; }).join("")}
-      <div class="slot dsc"><div class="shead"><b>Descansan</b></div>${desc.length ? `<div class="gente">${desc.map(b => chip(b, d)).join("")}</div>` : ""}<button type="button" class="mas" data-slot="desc" data-d="${d}">+ Descanso</button></div>
+      ${turnos().map(t => { const g = enSlot(sd, d, t.id); return `<div class="slot${g.length ? "" : " solo"}" data-dt="${esc(t.id)}" data-dd="${d}" style="--c:${esc(t.color)}"><div class="shead"><i></i><b>${esc(t.nombre)}</b><span>${hora12(t.ini)} – ${hora12(t.fin)}</span></div>${g.length ? `<div class="gente">${g.map(b => chip(b, d)).join("")}</div>` : ""}<button type="button" class="mas" data-slot="${esc(t.id)}" data-d="${d}">${g.length ? "+ Agregar" : "+ Asignar barista"}</button></div>`; }).join("")}
+      <div class="slot dsc" data-dt="desc" data-dd="${d}"><div class="shead"><b>Descansan</b></div>${desc.length ? `<div class="gente">${desc.map(b => chip(b, d)).join("")}</div>` : ""}<button type="button" class="mas" data-slot="desc" data-d="${d}">+ Descanso</button></div>
     </div>`; }).join("")}</div>`;
   const hoyI = fechas.findIndex(f => claveDe(f) === hoy);
   if (hoyI > 0 && !pintarCal.hecho) { pintarCal.hecho = true; requestAnimationFrame(() => { const c = $("#cal"); if (c && c.scrollWidth > c.clientWidth + 20) c.scrollLeft = c.children[hoyI].offsetLeft - c.offsetLeft - 4; }); }
@@ -296,6 +296,64 @@ function pintarDock() {
   $("#pinceles").innerHTML = bs.map(b => { const h = horasDe(b.id).h, dif = Math.round((L - h) * 10) / 10, est = dif < 0 ? "pasa" : dif === 0 ? "ok" : "";
     return `<div class="hrs ${est}"><b>${esc(b.nombre)}</b><small><strong>${fmtHoras(h)}</strong> / ${L} h</small><i><u style="width:${Math.min(100, h / L * 100)}%"></u></i><em>${dif > 0 ? `Faltan ${fmtHoras(dif)} h` : dif === 0 ? "Completo" : `Sobran ${fmtHoras(-dif)} h`}${horasDe(b.id).d === 7 ? " · sin descanso" : ""}</em></div>`; }).join("") || `<p class="ayuda">Nadie tiene esta tienda como habitual.</p>`;
 }
+
+// ── Arrastrar nombres entre turnos y días ──
+// Mouse: arrastrar. Celular: mantener presionado un momento y arrastrar.
+const DR = { on: false, b: null, d: 0, el: null, ghost: null, x: 0, y: 0, t: 0, sobre: null, tactil: false, hecho: false };
+function moverCelda(bid, d0, tid, d1) {
+  const c0 = celda(bid, d0), c1 = celda(bid, d1);
+  if (!c0) return;
+  if (d0 === d1 && (c0.t === tid) && (tid === "desc" || c0.sede === S.filtro)) return;
+  let nueva;
+  if (tid === "desc") nueva = { t: "desc" };
+  else { const t = turno(tid); nueva = c0.t === tid && c0.p ? { ...c0, sede: S.filtro } : { t: tid, sede: S.filtro, ini: t.ini, fin: t.fin }; if (c0.nota && c0.t !== "desc") nueva.nota = c0.nota; }
+  S.sem[bid] = S.sem[bid] || { dias: {} };
+  const dias = S.sem[bid].dias;
+  if (d0 !== d1) { if (c1) dias[d0] = c1; else delete dias[d0]; }
+  dias[d1] = nueva;
+  guardarDias(bid); pintar();
+  const n = barista(bid)?.nombre || "";
+  aviso(d0 !== d1 ? (c1 ? `${n}: ${DIAS[d0]} y ${DIAS[d1]} intercambiados` : `${n} movido al ${DIAS_L[d1].toLowerCase()}`) : `${n} cambiado de turno`, () => {
+    S.sem[bid] = S.sem[bid] || { dias: {} }; const x = S.sem[bid].dias;
+    if (c0) x[d0] = c0; else delete x[d0];
+    if (d0 !== d1) { if (c1) x[d1] = c1; else delete x[d1]; }
+    guardarDias(bid); pintar();
+  });
+}
+function empezarArrastre() {
+  DR.on = true; DR.hecho = true;
+  const r = DR.el.getBoundingClientRect();
+  DR.ghost = DR.el.cloneNode(true); DR.ghost.classList.add("fantasma");
+  Object.assign(DR.ghost.style, { width: r.width + "px", left: (DR.x - r.width / 2) + "px", top: (DR.y - r.height / 2) + "px" });
+  document.body.appendChild(DR.ghost); DR.el.classList.add("arrastrando"); document.body.classList.add("moviendo");
+  navigator.vibrate?.(15);
+}
+function finArrastre(soltar) {
+  clearTimeout(DR.t);
+  if (DR.on && soltar && DR.sobre) moverCelda(DR.b, DR.d, DR.sobre.dataset.dt, Number(DR.sobre.dataset.dd));
+  DR.ghost?.remove(); DR.el?.classList.remove("arrastrando"); DR.sobre?.classList.remove("destino"); document.body.classList.remove("moviendo");
+  Object.assign(DR, { on: false, el: null, ghost: null, sobre: null });
+}
+$("#vista").addEventListener("pointerdown", e => {
+  const el = e.target.closest(".per"); if (!el || e.button > 0) return;
+  Object.assign(DR, { el, b: el.dataset.b, d: Number(el.dataset.d), x: e.clientX, y: e.clientY, tactil: e.pointerType !== "mouse", hecho: false });
+  if (DR.tactil) DR.t = setTimeout(empezarArrastre, 280);
+});
+addEventListener("pointermove", e => {
+  if (!DR.el) return;
+  const dx = e.clientX - DR.x, dy = e.clientY - DR.y;
+  if (!DR.on) { if (Math.hypot(dx, dy) > 8) { if (DR.tactil) { clearTimeout(DR.t); DR.el = null; return; } DR.x = e.clientX; DR.y = e.clientY; empezarArrastre(); } else return; }
+  const w = DR.ghost.offsetWidth, h = DR.ghost.offsetHeight;
+  DR.ghost.style.left = (e.clientX - w / 2) + "px"; DR.ghost.style.top = (e.clientY - h / 2) + "px";
+  const bajo = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-dt]");
+  if (bajo !== DR.sobre) { DR.sobre?.classList.remove("destino"); DR.sobre = bajo; bajo?.classList.add("destino"); }
+  const cal = $("#cal"); if (cal) { const r = cal.getBoundingClientRect(); if (e.clientX > r.right - 40) cal.scrollLeft += 12; else if (e.clientX < r.left + 40) cal.scrollLeft -= 12; }
+});
+addEventListener("pointerup", () => { if (DR.el) finArrastre(true); });
+addEventListener("pointercancel", () => { if (DR.el) finArrastre(false); });
+addEventListener("touchmove", e => { if (DR.on) e.preventDefault(); }, { passive: false });
+$("#vista").addEventListener("click", e => { if (DR.hecho && e.target.closest(".per")) { e.stopImmediatePropagation(); DR.hecho = false; } }, true);
+$("#vista").addEventListener("contextmenu", e => { if (e.target.closest(".per")) e.preventDefault(); });
 
 // ── Hoja de edición ──
 let hojaCb = null;
