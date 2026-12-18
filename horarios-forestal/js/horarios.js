@@ -691,6 +691,8 @@ $("#cargaCopia").onchange = async e => {
   });
 };
 
+$("#agregarB").onclick = () => abrirAlta(S.filtro !== "todas" ? S.filtro : (sedes()[0]?.id || ROT));
+
 // ── Arranque ──
 cargarLocal(); leerBorrador(); enlazar(); cargarNube();
 logoSVG($("#logoBarra"), VINO);

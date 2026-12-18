@@ -163,6 +163,7 @@ body.moviendo,body.moviendo *{cursor:grabbing!important}
 </style>
   <div id="vista"></div>
   <div class="herr">
+    <button type="button" class="link" id="agregarB">+ Agregar barista</button>
     <button type="button" class="link" id="copiarAnt">Copiar semana anterior</button>
     <button type="button" class="link" id="limpiar">Vaciar semana</button>
     <span class="ayuda solo-pc" style="margin:0">Toca un día para poner entrada y salida. Arrastra un día para moverlo a otro día o a otro barista.</span><span class="ayuda solo-cel" style="margin:0">Desliza a los lados para cambiar de día.</span>
@@ -178,7 +179,8 @@ body.moviendo,body.moviendo *{cursor:grabbing!important}
 .reng{display:grid;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .reng.b{grid-template-columns:28px minmax(0,1.3fr) minmax(0,1fr) 40px}
 .reng.b select[data-k=rol]{grid-column:2 / span 2}
-.rolt{display:inline-block;margin-left:8px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;vertical-align:middle;background:rgba(68,3,3,.08);color:var(--vino)}
+.rolt{position:absolute;top:-8px;right:-6px;font-size:9px;font-weight:800;line-height:1.4;padding:1px 6px;border-radius:999px;background:rgba(68,3,3,.08);color:var(--vino);white-space:nowrap;pointer-events:none}
+.nomb span,.mn b{position:relative}
 .rolt.lider{background:var(--vino);color:#fff}
 .lidr{display:inline-flex;align-items:center;gap:4px;margin-left:10px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--vino);color:#FFF8DC;vertical-align:middle}
 .reng.s{grid-template-columns:minmax(0,1.6fr) minmax(0,.6fr) 40px}
