@@ -522,7 +522,7 @@ const cargarFuentes = () => fuentesOk ||= Promise.all([`900 30px ${LATO}`, `700 
 async function dibujarImagen(fs) {
   await cargarFuentes();
   const gs = grupos(fs), filas = gs.reduce((n, g) => n + g.bars.length, 0);
-  const W = 2000, pad = 50, bW = 330, xW = 150, colW = (W - pad * 2 - bW - xW) / 14, filaH = 78, bandH = 60, top = 250, HDR = 112;
+  const W = 2000, pad = 50, bW = 330, xW = 150, colW = (W - pad * 2 - bW - xW) / 14, filaH = 88, bandH = 84, top = 250, HDR = 112;
   const x0 = pad + bW, xH = W - pad - xW;
   const H = top + HDR + gs.length * bandH + Math.max(1, filas) * filaH + 130;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d");
@@ -550,10 +550,13 @@ async function dibujarImagen(fs) {
   gs.forEach(g => {
     const col = g.color || "#D6C29C", gh = g.bars.length * filaH;
     c.fillStyle = mezcla(col, CREMA, .5); c.fillRect(pad, y, W - pad * 2, bandH);
-    c.textAlign = "left"; c.fillStyle = VINO; c.font = `900 30px ${LATO}`;
-    const nom = (g.nombre || "").toUpperCase(); c.fillText(nom, pad + 28, y + 40);
-    const nw = c.measureText(nom).width; c.font = `400 20px ${LATO}`; c.fillStyle = "rgba(68,3,3,.6)";
-    c.fillText(`${g.bars.length} barista${g.bars.length === 1 ? "" : "s"}`, pad + 28 + nw + 18, y + 40);
+    c.textAlign = "left"; c.fillStyle = VINO; c.font = `900 46px ${LATO}`;
+    const nom = (g.nombre || "").toUpperCase(); c.fillText(nom, pad + 28, y + 56);
+    let bx = pad + 28 + c.measureText(nom).width + 22;
+    c.font = `400 22px ${LATO}`; c.fillStyle = "rgba(68,3,3,.6)";
+    const cnt = `${g.bars.length} barista${g.bars.length === 1 ? "" : "s"}`; c.fillText(cnt, bx, y + 56); bx += c.measureText(cnt).width + 22;
+    const lider = g.bars.find(b => b.rol === "lider");
+    if (lider) { const txt = `★ Líder · ${lider.nombre}`; c.font = `700 20px ${LATO}`; const tw = c.measureText(txt).width; c.fillStyle = "rgba(110,80,52,.85)"; rr(c, bx, y + 28, tw + 34, 40, 20); c.fill(); c.fillStyle = "#FFFFFF"; c.fillText(txt, bx + 17, y + 55); }
     y += bandH;
     g.bars.forEach((b, r) => {
       const yy = y + r * filaH, cy = yy + filaH / 2;
@@ -562,7 +565,8 @@ async function dibujarImagen(fs) {
       const ini = b.nombre.split(" ").filter(Boolean).slice(0, 2).map(p => p[0]).join("").toUpperCase();
       c.fillStyle = mezcla(col, CREMA, .6); c.beginPath(); c.arc(pad + 56, cy, 26, 0, 7); c.fill();
       c.fillStyle = VINO; c.textAlign = "center"; c.font = `900 19px ${LATO}`; c.fillText(ini, pad + 56, cy + 7);
-      c.textAlign = "left"; c.fillStyle = VINO; ajustar(c, b.nombre, bW - 120, 24, 900); c.fillText(b.nombre, pad + 96, cy + 8);
+      c.textAlign = "left"; c.fillStyle = VINO; ajustar(c, b.nombre, bW - 170, 26, 900); c.fillText(b.nombre, pad + 96, cy + 9);
+      if (b.rol === "lider") { const nw = c.measureText(b.nombre).width; c.font = `800 15px ${LATO}`; const lt = "Líder", lw = c.measureText(lt).width, lx = pad + 96 + nw + 12; c.fillStyle = "rgba(110,80,52,.85)"; rr(c, lx, cy - 13, lw + 22, 26, 13); c.fill(); c.fillStyle = "#FFFFFF"; c.fillText(lt, lx + 11, cy + 5); }
       SEMANA.forEach(i => {
         const cel = celda(b.id, i), x = x0 + colW * 2 * i;
         if (!cel) return;
