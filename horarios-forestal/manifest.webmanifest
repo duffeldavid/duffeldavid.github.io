@@ -1,0 +1,16 @@
+{
+  "name": "Horarios Forestal",
+  "short_name": "Horarios",
+  "description": "Horarios de baristas de Café Forestal",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F8F0DE",
+  "theme_color": "#F8F0DE",
+  "lang": "es",
+  "icons": [
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

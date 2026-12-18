@@ -62,14 +62,27 @@ function grupos(f = S.filtro) {
 // ── Almacén local con guardado explícito ──
 const LS = "hf-local-v2", LSB = "hf-borrador-v2";
 let local = null, pend = false, recuperado = false;
+const API = (location.hostname === "localhost" || location.hostname === "127.0.0.1")
+  ? "http://localhost:8787/api/estado"
+  : "https://horarios-forestal.duffeldavid.workers.dev/api/estado"; // PLACEHOLDER: cambiar al subdominio real del Worker tras desplegar
+let V = 0, nube = false, guardando = false;
 function porDefecto() {
-  const g = (n, grupo, i) => ({ id: "b" + i, nombre: n, grupo, orden: i });
+  const sedes = [
+    { id: "qu", nombre: "La Quinta", corto: "QU", color: COLORES[0] },
+    { id: "ak", nombre: "Alkosto", corto: "AK", color: COLORES[2] },
+    { id: "cc", nombre: "Club del Comercio", corto: "CC", color: COLORES[1] },
+    { id: "al", nombre: "Aldea", corto: "AL", color: COLORES[4] },
+    { id: "ba", nombre: "Barichara", corto: "BA", color: COLORES[3] },
+    { id: "ro", nombre: "Rotantes", corto: "RO", color: COLORES[5] }];
+  const lista = [["Jeimeth Tatiana", "qu"], ["José Fernando", "qu", "lider"],
+    ["Nayla Suárez", "ak", "lider"], ["Elohim Rondón", "ak"],
+    ["Juan Pablo", "cc", "lider"], ["María Alejandra", "cc"], ["Valentina Bautista", "cc"],
+    ["Isabell", "al", "lider"],
+    ["Marta Sarmiento", "ba", "lider"], ["Ana García", "ba"],
+    ["Alixon Cavas", "ro"], ["Natalia Rojas", "ro"], ["Diego Díaz", "ro"], ["William Duarte", "ro"]];
   return {
     cfg: {
-      sedes: [
-        { id: "qu", nombre: "Quinta", corto: "QU", color: COLORES[0] }, { id: "cc", nombre: "Club del Comercio", corto: "CC", color: COLORES[1] },
-        { id: "ak", nombre: "Alkosto", corto: "AK", color: COLORES[2] }, { id: "ba", nombre: "Barichara", corto: "BA", color: COLORES[3] },
-        { id: "al", nombre: "Aldea", corto: "AL", color: COLORES[4] }],
+      sedes,
       plantillas: [
         { id: "p1", nombre: "Mañana", tramos: [{ ini: "07:00", fin: "11:00" }, { ini: "11:30", fin: "14:30" }] },
         { id: "p2", nombre: "Media", tramos: [{ ini: "09:00", fin: "13:00" }, { ini: "13:30", fin: "17:00" }] },
@@ -77,9 +90,7 @@ function porDefecto() {
         { id: "p4", nombre: "Cierre", tramos: [{ ini: "14:30", fin: "20:30" }] }],
       limite: 42
     },
-    bars: [["Jeimeth Tatiana", "qu"], ["José Fernando", "qu"], ["Juan Pablo Cubides", "cc"], ["M. Alejandra Flórez", "cc"], ["Valentina Bautista", "cc"],
-      ["Nayla Suárez", "ak"], ["Elohim Rondón", "ak"], ["Martha Sarmiento", "ba"], ["Ana María García", "ba"], ["Isabel Restrepo", "al"],
-      ["Alixon Cavas", ROT], ["Natalia Rojas", ROT], ["Diego Díaz", ROT], ["William Duarte", ROT]].map(([n, gr], i) => g(n, gr, i)),
+    bars: lista.map(([n, gr, rol], i) => ({ id: "b" + i, nombre: n, grupo: gr, rol: rol || "", orden: i })),
     sem: {}
   };
 }
@@ -87,23 +98,58 @@ function cargarLocal() { try { local = JSON.parse(localStorage.getItem(LS) || "n
 function leerBorrador() { try { const b = JSON.parse(localStorage.getItem(LSB) || "null"); if (b?.cfg && Array.isArray(b.bars)) { local = b; pend = true; recuperado = true; } } catch (e) {} }
 function enlazar() { S.cfg = local.cfg; S.bars = local.bars; local.sem[S.key] = local.sem[S.key] || {}; S.sem = local.sem[S.key]; }
 function cambio() { pend = true; try { localStorage.setItem(LSB, JSON.stringify(local)); } catch (e) {} pintarGuardar(); }
-function guardarFirme() {
-  if (!pend) return;
-  try { localStorage.setItem(LS, JSON.stringify(local)); localStorage.removeItem(LSB); } catch (e) { aviso("No se pudo guardar en este navegador. Guarda una copia en Equipo."); return; }
-  pend = false; pintarGuardar(); aviso("Cambios guardados");
+async function cargarNube() {
+  try {
+    const r = await fetch(API, { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json(); V = j.v || 0; nube = true;
+    if (!pend) {
+      if (j.d?.cfg) local = j.d;
+      else { local = porDefecto(); cambio(); guardarFirme(); }
+    }
+  } catch (e) { nube = false; }
+  enlazar(); pintarEquipo(); pintar(); pintarGuardar();
+}
+async function guardarFirme() {
+  if (!pend || guardando) return;
+  try { localStorage.setItem(LS, JSON.stringify(local)); } catch (e) {}
+  guardando = true; pintarGuardar();
+  try {
+    const r = await fetch(API, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ v: V, d: local }) });
+    if (r.status === 409) return conflicto();
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json(); V = j.v; nube = true; pend = false;
+    try { localStorage.removeItem(LSB); } catch (e) {}
+    aviso("Cambios guardados en la nube");
+  } catch (e) {
+    nube = false; aviso("Sin conexión: quedó guardado en este navegador. Toca Guardar cambios cuando vuelva.");
+  } finally { guardando = false; pintarGuardar(); }
+}
+async function conflicto() {
+  // Alguien guardó antes: se carga la versión de la nube y la tuya queda en este navegador
+  const mia = local;
+  try { localStorage.setItem(LSB, JSON.stringify(mia)); } catch (e) {}
+  try {
+    const r = await fetch(API, { cache: "no-store" }); const j = await r.json();
+    V = j.v; local = j.d?.cfg ? j.d : porDefecto(); pend = false; nube = true;
+    enlazar(); pintarEquipo(); pintar();
+    aviso("Alguien guardó antes: se cargó la versión nueva. Tus cambios quedaron en este navegador");
+  } catch (e) { aviso("No se pudo cargar la versión nueva"); }
+  finally { pintarGuardar(); }
 }
 function descartarCambios() {
   confirmar("¿Descartar los cambios?", "Vuelve a como estaba la última vez que guardaste.", "Descartar", () => {
     try { localStorage.removeItem(LSB); } catch (e) {}
-    cargarLocal(); pend = false; enlazar(); pintarGuardar(); pintarEquipo(); pintar(); aviso("Cambios descartados");
+    cargarLocal(); pend = false; enlazar(); cargarNube(); aviso("Cambios descartados");
   });
 }
 function pintarGuardar() {
   const b = $("#btnGuardar");
-  b.classList.toggle("sucio", pend); b.disabled = !pend;
-  b.querySelector("span").textContent = pend ? "Guardar cambios" : "Guardado";
+  b.classList.toggle("sucio", pend); b.disabled = !pend && !!nube;
+  b.querySelector("span").textContent = pend || !nube ? "Guardar cambios" : "Guardado";
   $("#btnDescartar").hidden = !pend;
-  const e = $("#estado"); e.classList.toggle("on", !pend); e.lastElementChild.textContent = pend ? "Hay cambios sin guardar" : "Todo guardado en este navegador";
+  const e = $("#estado"); e.classList.toggle("on", !pend && nube); e.classList.toggle("err", !nube);
+  e.lastElementChild.textContent = !nube ? "Sin conexión · guardado en este navegador" : pend ? "Hay cambios sin guardar" : "Guardado en la nube";
 }
 
 // ── Cambiar celdas ──
@@ -121,6 +167,7 @@ function sedePara(b, d) {
   return sedes()[0]?.id || "";
 }
 
+const rolHTML = b => b?.rol ? `<em class="rolt ${b.rol}">${b.rol === "lider" ? "Líder" : "Auxiliar"}</em>` : "";
 const iniciales = n => String(n).split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
 const colorDe = b => sede(b?.grupo)?.color || "#D6C29C";
 const enTurnoDia = (i, f = "todas") => S.bars.filter(b => { const c = celda(b.id, i); return c?.t === "w" && (f === "todas" || c.sede === f); });
@@ -174,7 +221,7 @@ function htmlFila(b, d) {
   return `<div class="mrow${S.filtro !== "todas" && c?.t === "w" && c.sede !== S.filtro ? " fuera" : ""}">
     <button type="button" class="av" data-sem="${esc(b.id)}" style="--c:${esc(colorDe(b))}" aria-label="Ver la semana de ${esc(b.nombre)}">${esc(iniciales(b.nombre))}</button>
     <button type="button" class="mdia" data-b="${esc(b.id)}" data-d="${d}" aria-label="Editar ${esc(b.nombre)}, ${DIAS_L[d]}">
-      <span class="mn"><b>${esc(b.nombre)}</b><small class="${est}"><span class="mb"><u style="width:${Math.min(100, h.h / L * 100)}%"></u></span>${fmtHoras(h.h)} de ${L} h</small></span>${der}
+      <span class="mn"><b>${esc(b.nombre)}${rolHTML(b)}</b><small class="${est}"><span class="mb"><u style="width:${Math.min(100, h.h / L * 100)}%"></u></span>${fmtHoras(h.h)} de ${L} h</small></span>${der}
       ${c?.t === "w" ? lineaTiempo(c) : ""}</button></div>`;
 }
 function pintarMovil() {
@@ -195,7 +242,7 @@ function pintarTabla() {
     <colgroup><col class="c-b">${SEMANA.map(() => `<col class="c-h"><col class="c-h">`).join("")}<col class="c-x"></colgroup>
     <thead><tr><th rowspan="2" class="st st2">Barista</th>${SEMANA.map(i => { const f = fechaDe(i); return `<th colspan="2" class="dcab${claveDe(f) === hoy ? " hoy" : ""}">${DIAS_L[i]}<small>${fCorta(f)}</small></th>`; }).join("")}<th rowspan="2" class="hcab">Horas</th></tr>
     <tr class="es">${SEMANA.map(() => `<th>Entrada</th><th>Salida</th>`).join("")}</tr></thead>
-    <tbody>${gs.map(g => `<tr class="gcab" style="--c:${esc(g.color || "#D6C29C")}"><th colspan="16"><div><b>${esc(g.nombre)}</b><span>${g.bars.length} barista${g.bars.length === 1 ? "" : "s"}</span></div></th></tr>` + g.bars.map((b, j) => `<tr data-fila="${esc(b.id)}" style="--c:${esc(g.color || "#D6C29C")}"><th class="st st2 nom"><button type="button" class="nomb" data-sem="${esc(b.id)}"><i class="av" style="--c:${esc(colorDe(b))}">${esc(iniciales(b.nombre))}</i><span>${esc(b.nombre)}</span></button></th>${SEMANA.map(i => htmlDia(b, i)).join("")}${htmlHoras(b)}</tr>`).join("")).join("")}</tbody></table></div>`;
+    <tbody>${gs.map(g => `<tr class="gcab" style="--c:${esc(g.color || "#D6C29C")}"><th colspan="16"><div><b>${esc(g.nombre)}</b><span>${g.bars.length} barista${g.bars.length === 1 ? "" : "s"}</span></div></th></tr>` + g.bars.map((b, j) => `<tr data-fila="${esc(b.id)}" style="--c:${esc(g.color || "#D6C29C")}"><th class="st st2 nom"><button type="button" class="nomb" data-sem="${esc(b.id)}"><i class="av" style="--c:${esc(colorDe(b))}">${esc(iniciales(b.nombre))}</i><span>${esc(b.nombre)}${rolHTML(b)}</span></button></th>${SEMANA.map(i => htmlDia(b, i)).join("")}${htmlHoras(b)}</tr>`).join("")).join("")}</tbody></table></div>`;
   const w = $("#tablaWrap");
   if (sc != null) w.scrollLeft = sc;
   else if (!pintarTabla.hecho) { pintarTabla.hecho = true; const i = new Date().getDay(), th = $$(".dcab", w)[i]; if (th && S.key === claveDe(domingoDe(new Date())) && w.scrollWidth > w.clientWidth + 20) w.scrollLeft = Math.max(0, th.offsetLeft - 210); }
@@ -384,7 +431,7 @@ function vaciar() {
 function pintarEquipo() {
   const opsG = id => [...sedes().map(s => `<option value="${esc(s.id)}"${s.id === id ? " selected" : ""}>${esc(s.nombre)}</option>`), `<option value="${ROT}"${id === ROT || !sede(id) ? " selected" : ""}>Rotante</option>`].join("");
   const bs = ordenados();
-  $("#listaB").innerHTML = bs.map((b, i) => `<div class="reng b" data-b="${esc(b.id)}"><span class="orden"><button type="button" data-up aria-label="Subir"${i ? "" : " disabled"}>▲</button><button type="button" data-down aria-label="Bajar"${i < bs.length - 1 ? "" : " disabled"}>▼</button></span><input class="campo" data-k="nombre" value="${esc(b.nombre)}" aria-label="Nombre"><select class="campo" data-k="grupo" aria-label="Tienda">${opsG(b.grupo)}</select><button type="button" class="x" data-del aria-label="Quitar a ${esc(b.nombre)}">✕</button></div>`).join("") || `<p class="ayuda">Aún no hay baristas.</p>`;
+  $("#listaB").innerHTML = bs.map((b, i) => `<div class="reng b" data-b="${esc(b.id)}"><span class="orden"><button type="button" data-up aria-label="Subir"${i ? "" : " disabled"}>▲</button><button type="button" data-down aria-label="Bajar"${i < bs.length - 1 ? "" : " disabled"}>▼</button></span><input class="campo" data-k="nombre" value="${esc(b.nombre)}" aria-label="Nombre"><select class="campo" data-k="grupo" aria-label="Tienda">${opsG(b.grupo)}</select><select class="campo" data-k="rol" aria-label="Rol"><option value="">Sin rol</option><option value="lider"${b.rol === "lider" ? " selected" : ""}>Líder</option><option value="auxiliar"${b.rol === "auxiliar" ? " selected" : ""}>Auxiliar</option></select><button type="button" class="x" data-del aria-label="Quitar a ${esc(b.nombre)}">✕</button></div>`).join("") || `<p class="ayuda">Aún no hay baristas.</p>`;
   $("#listaS").innerHTML = sedes().map(s => `<div class="reng s" data-s="${esc(s.id)}"><input class="campo" data-k="nombre" value="${esc(s.nombre)}" aria-label="Nombre de la tienda"><input class="campo" data-k="corto" maxlength="3" value="${esc(s.corto)}" aria-label="Sigla"><button type="button" class="x" data-del aria-label="Quitar ${esc(s.nombre)}">✕</button><div class="colores">${COLORES.map(c => `<button type="button" style="--c:${c}" data-c="${c}" aria-label="Color" aria-pressed="${s.color === c}"></button>`).join("")}</div></div>`).join("");
   $("#listaP").innerHTML = plantillas().map(p => `<div class="reng p" data-p="${esc(p.id)}"><input class="campo" data-k="nombre" value="${esc(p.nombre)}" aria-label="Nombre"><button type="button" class="x" data-del aria-label="Quitar ${esc(p.nombre)}">✕</button>
       ${[0, 1].map(i => `<div class="tr2"><span class="tn">${i + 1}</span><input class="campo" type="time" data-t="${i}.ini" value="${esc(p.tramos[i]?.ini || "")}" aria-label="Entrada ${i + 1}"><input class="campo" type="time" data-t="${i}.fin" value="${esc(p.tramos[i]?.fin || "")}" aria-label="Salida ${i + 1}"></div>`).join("")}</div>`).join("") || `<p class="ayuda">Sin horarios rápidos.</p>`;
@@ -427,12 +474,12 @@ function logoSVG(svg, color) { const L = LOGO(); if (!L || !svg) return; const [
 function logoCanvas(ctx, left, top, ancho, color) { const L = LOGO(); if (!L) return 0; const [x, y, w, h] = L.vb, k = ancho / w; ctx.save(); ctx.fillStyle = color; ctx.translate(left, top); ctx.scale(k, k); ctx.translate(-x, -y); for (const [m, d] of L.paths) { ctx.save(); ctx.transform(...m); ctx.fill(new Path2D(d)); ctx.restore(); } ctx.restore(); return h * k; }
 
 // ── Imagen para el grupo (misma estructura que la plantilla) ──
-const LATO = "Lato, Arial, sans-serif";
+const LATO = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif';
 const mezcla = (a, b, t) => { const n = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = n(a), B = n(b); return `rgb(${A.map((v, i) => Math.round(v * t + B[i] * (1 - t))).join(",")})`; };
 const ajustar = (c, txt, max, px, peso) => { let s = px; do { c.font = `${peso} ${s}px ${LATO}`; s--; } while (c.measureText(txt).width > max && s > 9); };
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); };
 let fuentesOk = null;
-const cargarFuentes = () => fuentesOk ||= Promise.all([`900 30px ${LATO}`, `700 30px ${LATO}`, `400 30px ${LATO}`, "30px Yellowtail", "30px BigNoodle"].map(f => document.fonts.load(f).catch(() => {})));
+const cargarFuentes = () => fuentesOk ||= Promise.all([`900 30px ${LATO}`, `700 30px ${LATO}`, `400 30px ${LATO}`].map(f => document.fonts.load(f).catch(() => {})));
 async function dibujarImagen(fs) {
   await cargarFuentes();
   const gs = grupos(fs), filas = gs.reduce((n, g) => n + g.bars.length, 0);
@@ -442,22 +489,22 @@ async function dibujarImagen(fs) {
   c.fillStyle = CREMA; c.fillRect(0, 0, W, H);
   logoCanvas(c, pad, 46, 260, VINO);
   c.fillStyle = VINO; c.textBaseline = "alphabetic"; c.textAlign = "left";
-  c.font = "92px Yellowtail"; c.fillText("Horarios", pad + 300, 150);
-  c.font = "46px BigNoodle"; c.fillText(("Semana " + rangoTxt(S.key, true)).toUpperCase(), pad + 300, 205);
+  c.font = `900 92px ${LATO}`; c.fillText("Horarios", pad + 300, 150);
+  c.font = `900 46px ${LATO}`; c.fillText(("Semana " + rangoTxt(S.key, true)).toUpperCase(), pad + 300, 205);
   c.textAlign = "right"; c.font = `700 28px ${LATO}`; c.fillText(fs === "todas" ? "Todas las tiendas" : sede(fs)?.nombre || "", W - pad, 150);
   c.font = `400 22px ${LATO}`; c.fillStyle = "rgba(68,3,3,.7)"; c.fillText("Los horarios están sujetos a cambios según las necesidades.", W - pad, 195);
   // cabecera
   let y = top; const x0 = pad + tW + bW;
   c.fillStyle = VINO; rr(c, pad, y, W - pad * 2, 92, 16); c.fill();
   c.fillStyle = CREMA; c.textAlign = "center";
-  c.font = "30px BigNoodle"; c.fillText("TIENDA", pad + tW / 2 + 4, y + 56); c.fillText("BARISTA", pad + tW + bW / 2, y + 56); c.fillText("HORAS", W - pad - xW / 2, y + 56);
-  SEMANA.forEach(i => { const f = fechaDe(i), cx = x0 + colW * (i * 2 + 1); c.font = "30px BigNoodle"; c.fillText(`${DIAS_L[i].toUpperCase()} ${fCorta(f)}`, cx, y + 38); c.font = `700 17px ${LATO}`; c.fillStyle = "rgba(255,248,220,.75)"; c.fillText("Entrada", cx - colW / 2, y + 76); c.fillText("Salida", cx + colW / 2, y + 76); c.fillStyle = CREMA; });
+  c.font = `900 30px ${LATO}`; c.fillText("TIENDA", pad + tW / 2 + 4, y + 56); c.fillText("BARISTA", pad + tW + bW / 2, y + 56); c.fillText("HORAS", W - pad - xW / 2, y + 56);
+  SEMANA.forEach(i => { const f = fechaDe(i), cx = x0 + colW * (i * 2 + 1); c.font = `900 30px ${LATO}`; c.fillText(`${DIAS_L[i].toUpperCase()} ${fCorta(f)}`, cx, y + 38); c.font = `700 17px ${LATO}`; c.fillStyle = "rgba(255,248,220,.75)"; c.fillText("Entrada", cx - colW / 2, y + 76); c.fillText("Salida", cx + colW / 2, y + 76); c.fillStyle = CREMA; });
   y += 92;
   gs.forEach(g => {
     const gh = g.bars.length * filaH;
     c.fillStyle = g.color ? mezcla(g.color, CREMA, .75) : "rgba(68,3,3,.12)"; c.fillRect(pad, y, tW, gh);
     c.save(); c.translate(pad + tW / 2 + 8, y + gh / 2); c.rotate(-Math.PI / 2); c.fillStyle = VINO; c.textAlign = "center";
-    let fz = 28; c.font = `${fz}px BigNoodle`; while (c.measureText(g.nombre.toUpperCase()).width > gh - 12 && fz > 12) { fz--; c.font = `${fz}px BigNoodle`; } c.fillText(g.nombre.toUpperCase(), 0, 0); c.restore();
+    let fz = 28; c.font = `900 ${fz}px ${LATO}`; while (c.measureText(g.nombre.toUpperCase()).width > gh - 12 && fz > 12) { fz--; c.font = `900 ${fz}px ${LATO}`; } c.fillText(g.nombre.toUpperCase(), 0, 0); c.restore();
     g.bars.forEach((b, r) => {
       const yy = y + r * filaH;
       c.fillStyle = r % 2 ? "rgba(68,3,3,.035)" : "rgba(255,255,255,.35)"; c.fillRect(pad + tW, yy, W - pad * 2 - tW, filaH);
@@ -465,7 +512,7 @@ async function dibujarImagen(fs) {
       SEMANA.forEach(i => {
         const cel = celda(b.id, i), x = x0 + colW * i * 2;
         if (!cel) return;
-        if (cel.t === "desc") { c.fillStyle = "rgba(68,3,3,.16)"; rr(c, x + 4, yy + 5, colW * 2 - 8, filaH - 10, 10); c.fill(); c.fillStyle = "rgba(68,3,3,.75)"; c.textAlign = "center"; c.font = "26px BigNoodle"; c.fillText("DESCANSO", x + colW, yy + filaH / 2 + 9); return; }
+        if (cel.t === "desc") { c.fillStyle = "rgba(68,3,3,.16)"; rr(c, x + 4, yy + 5, colW * 2 - 8, filaH - 10, 10); c.fill(); c.fillStyle = "rgba(68,3,3,.75)"; c.textAlign = "center"; c.font = `900 26px ${LATO}`; c.fillText("DESCANSO", x + colW, yy + filaH / 2 + 9); return; }
         const fuera = fs !== "todas" && cel.sede !== fs, s = sede(cel.sede);
         c.globalAlpha = fuera ? .35 : 1;
         c.fillStyle = mezcla(s?.color || "#D6C29C", CREMA, .55); rr(c, x + 4, yy + 5, colW * 2 - 8, filaH - 10, 10); c.fill();
@@ -487,7 +534,7 @@ async function dibujarImagen(fs) {
   // leyenda de tiendas
   c.textAlign = "left"; let lx = pad; const ly = H - 52;
   sedes().forEach(s => { c.font = `700 20px ${LATO}`; const tw = c.measureText(s.nombre).width; c.fillStyle = mezcla(s.color, CREMA, .7); c.beginPath(); c.arc(lx + 10, ly - 7, 10, 0, 7); c.fill(); c.fillStyle = VINO; c.fillText(s.nombre, lx + 28, ly); lx += tw + 62; });
-  c.textAlign = "right"; c.font = "28px BigNoodle"; c.fillText("CAFÉ FORESTAL · CAFÉ DE ORIGEN", W - pad, ly + 2);
+  c.textAlign = "right"; c.font = `900 28px ${LATO}`; c.fillText("CAFÉ FORESTAL · CAFÉ DE ORIGEN", W - pad, ly + 2);
   return cv;
 }
 function textoWA(fs) {
@@ -610,7 +657,7 @@ $("#cargaCopia").onchange = async e => {
 };
 
 // ── Arranque ──
-cargarLocal(); leerBorrador(); enlazar();
+cargarLocal(); leerBorrador(); enlazar(); cargarNube();
 logoSVG($("#logoBarra"), VINO);
 $("#miWa").value = miWa();
 pintarGuardar();
