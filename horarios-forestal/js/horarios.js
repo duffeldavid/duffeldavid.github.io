@@ -64,7 +64,7 @@ const LS = "hf-local-v2", LSB = "hf-borrador-v2";
 let local = null, pend = false, recuperado = false;
 const API = (location.hostname === "localhost" || location.hostname === "127.0.0.1")
   ? "http://localhost:8787/api/estado"
-  : "https://horarios-forestal.duffeldavid.workers.dev/api/estado"; // PLACEHOLDER: cambiar al subdominio real del Worker tras desplegar
+  : "https://horarios-forestal.duff-music.workers.dev/api/estado";
 let V = 0, nube = false, guardando = false;
 function porDefecto() {
   const sedes = [
