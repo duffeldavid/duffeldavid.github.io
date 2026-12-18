@@ -57,6 +57,24 @@ body.bloqueado{overflow:hidden}
 .btn:hover,.btn.pri:hover,.guardar.sucio:hover{background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),linear-gradient(180deg,rgba(120,44,38,.7),rgba(68,10,10,.78))!important}
 .pill[aria-pressed=true] small{color:rgba(255,255,255,.75)}
 .btn svg,.guardar svg{color:#fff}
+/* ── Animaciones pulidas (solo si el sistema permite movimiento) ── */
+@media (prefers-reduced-motion:no-preference){
+@keyframes entrar{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes subir{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+#vSemana:not([hidden]),#vEquipo:not([hidden]),#vEnviar:not([hidden]){animation:entrar .5s cubic-bezier(.2,.7,.2,1) backwards}
+.tcard,.diasr button,.tiendasg button,.pill{animation:subir .55s cubic-bezier(.2,.7,.2,1) backwards}
+.tcard:nth-child(2){animation-delay:.04s}.tcard:nth-child(3){animation-delay:.08s}.tcard:nth-child(4){animation-delay:.12s}.tcard:nth-child(5){animation-delay:.16s}.tcard:nth-child(6){animation-delay:.2s}.tcard:nth-child(7){animation-delay:.24s}
+.diasr button:nth-child(2){animation-delay:.03s}.diasr button:nth-child(3){animation-delay:.06s}.diasr button:nth-child(4){animation-delay:.09s}.diasr button:nth-child(5){animation-delay:.12s}.diasr button:nth-child(6){animation-delay:.15s}.diasr button:nth-child(7){animation-delay:.18s}
+.tcard{transition:transform .4s cubic-bezier(.2,.7,.2,1),box-shadow .4s cubic-bezier(.2,.7,.2,1)}
+.tcard:hover{transform:translateY(-3px)}
+.btn{transition:transform .25s cubic-bezier(.2,.7,.2,1),background .3s,box-shadow .3s}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:scale(.97)}
+.ficha,.diasr button,.tiendasg button{transition:transform .3s cubic-bezier(.2,.7,.2,1),box-shadow .3s,background .3s}
+.diasr button:hover,.tiendasg button:hover{transform:translateY(-2px)}
+.tabbar button,.mdias button{transition:transform .3s cubic-bezier(.2,.7,.2,1),color .3s,background .3s}
+.tabbar button:active,.mdias button:active{transform:scale(.92)}
+}
 </style>
 </head>
 <body>
