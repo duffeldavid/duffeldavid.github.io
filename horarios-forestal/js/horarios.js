@@ -522,8 +522,8 @@ const cargarFuentes = () => fuentesOk ||= Promise.all([`900 30px ${LATO}`, `700 
 async function dibujarImagen(fs) {
   await cargarFuentes();
   const gs = grupos(fs), filas = gs.reduce((n, g) => n + g.bars.length, 0);
-  const W = 2000, pad = 50, tW = 70, bW = 250, xW = 120, colW = (W - pad * 2 - tW - bW - xW) / 14, filaH = 74, top = 250;
-  const H = top + 92 + Math.max(1, filas) * filaH + 120;
+  const W = 2000, pad = 50, tW = 70, bW = 250, xW = 120, colW = (W - pad * 2 - tW - bW - xW) / 14, filaH = 74, top = 250, HDR = 112;
+  const H = top + HDR + Math.max(1, filas) * filaH + 120;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d");
   c.fillStyle = CREMA; c.fillRect(0, 0, W, H);
   logoCanvas(c, pad, 46, 260, VINO);
@@ -534,11 +534,11 @@ async function dibujarImagen(fs) {
   c.font = `400 22px ${LATO}`; c.fillStyle = "rgba(68,3,3,.7)"; c.fillText("Los horarios están sujetos a cambios según las necesidades.", W - pad, 195);
   // cabecera
   let y = top; const x0 = pad + tW + bW;
-  c.fillStyle = VINO; rr(c, pad, y, W - pad * 2, 92, 16); c.fill();
+  c.fillStyle = VINO; rr(c, pad, y, W - pad * 2, HDR, 16); c.fill();
   c.fillStyle = CREMA; c.textAlign = "center";
-  c.font = `900 30px ${LATO}`; c.fillText("TIENDA", pad + tW / 2 + 4, y + 56); c.fillText("BARISTA", pad + tW + bW / 2, y + 56); c.fillText("HORAS", W - pad - xW / 2, y + 56);
-  SEMANA.forEach(i => { const f = fechaDe(i), cx = x0 + colW * (i * 2 + 1); c.font = `900 30px ${LATO}`; c.fillText(`${DIAS_L[i].toUpperCase()} ${fCorta(f)}`, cx, y + 38); c.font = `700 17px ${LATO}`; c.fillStyle = "rgba(255,248,220,.75)"; c.fillText("Entrada", cx - colW / 2, y + 76); c.fillText("Salida", cx + colW / 2, y + 76); c.fillStyle = CREMA; });
-  y += 92;
+  c.font = `900 22px ${LATO}`; c.textAlign = "left"; c.fillText("BARISTA", pad + tW + 14, y + 66); c.textAlign = "center"; c.fillText("HORAS", W - pad - xW / 2, y + 66);
+  SEMANA.forEach(i => { const f = fechaDe(i), cx = x0 + colW * (i * 2 + 1); c.font = `900 24px ${LATO}`; c.fillText(DIAS_L[i].toUpperCase(), cx, y + 36); c.font = `700 19px ${LATO}`; c.fillText(fCorta(f), cx, y + 60); c.font = `700 15px ${LATO}`; c.fillStyle = "rgba(255,248,220,.75)"; c.fillText("Entrada", cx - colW / 2, y + 92); c.fillText("Salida", cx + colW / 2, y + 92); c.fillStyle = CREMA; });
+  y += HDR;
   gs.forEach(g => {
     const gh = g.bars.length * filaH;
     c.fillStyle = g.color ? mezcla(g.color, CREMA, .75) : "rgba(68,3,3,.12)"; c.fillRect(pad, y, tW, gh);
