@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Horarios Forestal</title>
-<meta name="description" content="Horarios de baristas de Café Forestal: arma la semana por tienda, cuenta las 42 horas y envía el horario a tu WhatsApp.">
+<meta name="description" content="Horarios semanales de baristas de Café Forestal por tienda: entrada y salida de domingo a sábado, conteo de 42 horas y envío al grupo.">
 <meta property="og:title" content="Horarios Forestal">
 <meta name="theme-color" content="#F8F0DE">
 <link rel="icon" href="icono.png">
@@ -15,10 +15,10 @@
 @font-face{font-family:"BigNoodle";src:url(fonts/big_noodle_titling.ttf) format("truetype");font-display:swap}
 :root{color-scheme:light;--bg:#F8F0DE;--s1:rgba(215,176,107,.14);--line:rgba(120,84,30,.14);--line2:rgba(120,84,30,.24);--glass:rgba(255,252,243,.62);--ink:#1C1714;--ink2:#5E5650;--ink3:#9A918A;--vino:#440303;--oro:#B98A3E;--ok:#3F7D3A;--bad:#C2412B;--ease:cubic-bezier(.16,1,.3,1)}
 *{box-sizing:border-box;min-width:0}
-html{background:var(--bg);color:var(--ink)}body{background:transparent}
+html{background:var(--bg);color:var(--ink)}
+body{margin:0;background:transparent;font:400 15px/1.5 Lato,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
 body::before{content:"";position:fixed;inset:-10%;z-index:0;pointer-events:none;filter:blur(70px);background:radial-gradient(38% 34% at 12% 8%,rgba(215,176,107,.75),transparent 70%),radial-gradient(34% 30% at 88% 22%,rgba(226,186,110,.7),transparent 70%),radial-gradient(40% 36% at 70% 92%,rgba(205,160,85,.55),transparent 70%),radial-gradient(30% 28% at 20% 80%,rgba(68,3,3,.07),transparent 70%)}
 body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.06;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
-body{margin:0;font:400 15px/1.5 Lato,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:2px solid var(--vino);outline-offset:2px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid var(--line2);background:#fff;padding:9px 18px;border-radius:10px;font-weight:700;font-size:14px;transition:background .2s,border-color .2s,transform .2s var(--ease)}
@@ -30,7 +30,8 @@ a.btn{text-decoration:none}a.btn[data-off]{opacity:.6}
 .link:hover{color:var(--ink)}
 .campo{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--line2);background:#fff;font-size:16px}
 .campo:focus{border-color:var(--vino);outline:none}
-.eti{font-size:12px;font-weight:700;color:var(--ink3)}
+.vidrio{background:var(--glass);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(255,255,255,.7);border-radius:18px;box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 20px 50px -30px rgba(120,84,30,.35)}
+.ayuda{font-size:13px;color:var(--ink3);margin:10px 0 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -38,7 +39,7 @@ a.btn{text-decoration:none}a.btn[data-off]{opacity:.6}
 
 <style>
 .barra{position:sticky;top:0;z-index:20;background:rgba(250,243,228,.62);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0)}
-.barra-in{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;padding:10px max(20px,env(safe-area-inset-right)) 10px max(20px,env(safe-area-inset-left));max-width:1440px;margin:0 auto}
+.barra-in{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;padding:10px max(20px,env(safe-area-inset-right)) 10px max(20px,env(safe-area-inset-left));max-width:1600px;margin:0 auto}
 .marca{display:flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none}
 .marca svg{width:84px;height:auto;display:block}
 .marca span{padding-left:12px;border-left:1px solid var(--line2);font-size:14px;font-weight:700;color:var(--ink2)}
@@ -54,8 +55,8 @@ a.btn{text-decoration:none}a.btn[data-off]{opacity:.6}
 .guardar.sucio::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--vino);animation:late 1.4s ease-in-out infinite}
 @keyframes late{50%{opacity:.25}}
 #btnDescartar[hidden]{display:none}
-@media(max-width:620px){.guarda{margin-left:auto}.guarda .link{display:none}.tabs{order:3;width:100%;margin:0}.tabs button{flex:1}.barra-in>.btn span{display:none}.barra-in>.btn{padding:9px 12px}}
-main{position:relative;z-index:1;padding:28px max(20px,env(safe-area-inset-right)) 80px max(20px,env(safe-area-inset-left));max-width:1440px;margin:0 auto}
+@media(max-width:680px){.marca span{display:none}.guardar:not(.sucio) span{display:none}.guarda{margin-left:auto}.guarda .link{display:none}.tabs{order:3;width:100%;margin:0}.tabs button{flex:1}.barra-in>.btn span{display:none}.barra-in>.btn{padding:9px 12px}}
+main{position:relative;z-index:1;padding:24px max(20px,env(safe-area-inset-right)) 80px max(20px,env(safe-area-inset-left));max-width:1600px;margin:0 auto}
 h1{margin:0;font-size:clamp(26px,3.2vw,36px);font-weight:900;letter-spacing:-.02em;line-height:1.1}
 .sub{margin:4px 0 0;color:var(--ink2);font-size:15px}
 </style>
@@ -74,22 +75,24 @@ h1{margin:0;font-size:clamp(26px,3.2vw,36px);font-weight:900;letter-spacing:-.02
 
 <main>
 <style>
-.cab{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.cab{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}
 .rnav{display:flex;align-items:center;gap:6px}
 .flecha{width:40px;height:40px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,252,243,.7);display:grid;place-items:center;color:var(--ink2)}
 .flecha:hover{border-color:var(--ink3);color:var(--ink)}
 .flecha svg{width:15px;height:15px}
-.nota{margin:6px 0 0;color:var(--ink3);font-size:14px;min-height:1.5em}
+.nota{margin:6px 0 0;color:var(--ink3);font-size:14px}
 .nota button{border:0;background:none;padding:0 2px;color:var(--vino);font-weight:700;font-size:14px;text-decoration:underline;text-underline-offset:3px}
-.tiendas{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:rgba(255,252,243,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.7);flex-wrap:wrap}
-.tiendas button{border:0;background:transparent;min-height:40px;padding:6px 16px;border-radius:9px;font-weight:700;font-size:14px;color:var(--ink2)}
+.aviso-c{margin:2px 0 0;font-size:13px;color:var(--ink3);font-style:italic}
+.tiendas{display:inline-flex;gap:2px;padding:3px;border-radius:12px;flex-wrap:wrap;background:rgba(255,252,243,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.7)}
+.tiendas button{border:0;background:transparent;min-height:38px;padding:6px 13px;border-radius:9px;font-weight:700;font-size:13px;color:var(--ink2);display:inline-flex;align-items:center;gap:7px}
+.tiendas button i,.pill i{width:9px;height:9px;border-radius:50%;flex:none}
 .tiendas button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(28,23,20,.1),0 0 0 1px var(--line)}
-.lay{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:24px;align-items:start}
-@media(max-width:980px){.lay{grid-template-columns:minmax(0,1fr)}}
-.estado{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--ink3)}
-.estado i{width:7px;height:7px;border-radius:50%;background:var(--line2)}
+.herr{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.estado{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--ink3);margin-left:auto}
+.estado i{width:7px;height:7px;border-radius:50%;background:var(--bad)}
 .estado.on i{background:var(--ok)}
-.herr{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.vacio{padding:40px 20px;text-align:center;border:1px dashed var(--line2);border-radius:14px;color:var(--ink2)}
+.vacio b{display:block;font-size:18px;color:var(--ink);margin-bottom:4px}
 </style>
 <section id="vSemana">
   <div class="cab">
@@ -100,150 +103,143 @@ h1{margin:0;font-size:clamp(26px,3.2vw,36px);font-weight:900;letter-spacing:-.02
         <button type="button" class="flecha" id="despues" aria-label="Semana siguiente"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 3 5 5-5 5"/></svg></button>
       </div>
       <p class="nota" id="notaSem"></p>
+      <p class="aviso-c">Los horarios están sujetos a cambios según las necesidades.</p>
     </div>
     <div class="tiendas" id="filtro" aria-label="Tienda"></div>
   </div>
 
 <style>
-.cal{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);border:1px solid rgba(255,255,255,.7);border-radius:18px;overflow-x:auto;scroll-snap-type:x mandatory;background:var(--glass);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 20px 50px -30px rgba(120,84,30,.35)}
-@media(max-width:700px){.cal{grid-auto-columns:76%}}
-.dcol{scroll-snap-align:start;border-left:1px solid var(--line);display:flex;flex-direction:column}
-.dcol:first-child{border-left:0}
-.dcab{padding:14px 14px 12px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;justify-content:space-between;gap:6px}
-.dcab small{font-size:13px;font-weight:700;color:var(--ink3)}
-.dcab b{font-size:24px;font-weight:900;line-height:1;margin-left:6px}
-.dcab em{font-style:normal;font-size:12px;color:var(--ink3)}
-.dcol.hoy{background:rgba(255,248,220,.55)}.dcol.hoy .dcab{box-shadow:inset 0 3px 0 var(--vino)}
-.dcol.hoy .dcab b,.dcol.hoy .dcab small{color:var(--vino)}
-.slot{padding:12px 14px;border-bottom:1px solid var(--line)}
-.slot:last-child{border-bottom:0;flex:1}
-.shead{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.shead i{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
-.shead b{font-size:14px;font-weight:900}
-.shead span{font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums;width:100%;padding-left:15px;margin-top:-2px}
-.slot.dsc .shead b{font-weight:700;color:var(--ink3)}
-.gente{display:flex;flex-direction:column;gap:4px;margin-top:8px}
-.per{min-height:34px;padding:5px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.8);background:rgba(255,248,220,.95);box-shadow:0 1px 2px rgba(120,84,30,.12);color:var(--ink);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left}
-.per:hover{border-color:var(--oro);background:#FFFBEE}
-.per{cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-x pan-y}
-.per::after{content:"";width:8px;height:12px;flex:none;opacity:.35;background:radial-gradient(circle,var(--ink3) 1.2px,transparent 1.4px) 0 0/4px 4px}
-.per.arrastrando{opacity:.3}
-.fantasma{position:fixed;z-index:60;pointer-events:none;box-shadow:0 12px 28px rgba(28,23,20,.25);transform:rotate(-2deg) scale(1.04);background:#fff!important;border-color:var(--vino)!important}
+.tabla-wrap{overflow:auto;max-height:calc(100vh - 230px);min-height:320px;border-radius:18px;background:var(--glass);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(255,255,255,.7);box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 20px 50px -30px rgba(120,84,30,.35)}
+table.malla{border-collapse:separate;border-spacing:0;table-layout:fixed;width:100%;min-width:1180px}
+.malla .c-t{width:42px}.malla .c-b{width:158px}.malla .c-h{width:auto}.malla .c-x{width:92px}
+.malla th,.malla td{padding:0;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
+.malla thead th{position:sticky;top:0;z-index:3;background:#FAF3E4;font-size:13px;font-weight:900;color:var(--ink);text-align:center;padding:10px 4px 6px}
+.malla thead tr.es th{top:44px;font-size:11px;font-weight:700;color:var(--ink3);padding:4px 2px 7px}
+.malla thead th small{display:block;font-size:11px;font-weight:400;color:var(--ink3);font-variant-numeric:tabular-nums}
+.malla thead th.hoy{color:var(--vino);box-shadow:inset 0 3px 0 var(--vino)}
+.malla .st{position:sticky;z-index:2}
+.malla .st1{left:0}.malla .st2{left:42px}
+.malla thead .st{z-index:4}
+.malla thead th.st1{font-size:10px;padding-inline:0}
+.malla tbody th.nom{background:#FAF4E7;text-align:left;font-size:13px;font-weight:700;padding:6px 10px;line-height:1.25}
+.malla tbody th.tienda{background:color-mix(in srgb,var(--c) 55%,#FBF4E4);border-right:1px solid var(--line2)}
+.malla tbody th.tienda span{writing-mode:vertical-rl;transform:rotate(180deg);font-family:"BigNoodle",Impact,sans-serif;font-weight:400;font-size:17px;letter-spacing:.04em;color:var(--vino);white-space:nowrap;display:inline-block}
+.malla tr.g1>*{border-top:2px solid var(--line2)}
+.malla td.dia{padding:3px;height:62px}
+.bloque{width:100%;height:100%;min-height:54px;border:0;border-radius:9px;background:transparent;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;align-items:center;justify-items:center;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);position:relative;padding:3px 0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-x pan-y;transition:transform .15s var(--ease),box-shadow .15s}
+.bloque.w{background:color-mix(in srgb,var(--c) 42%,rgba(255,255,255,.6));cursor:grab}
+.bloque.w:hover{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c) 85%,#000)}
+.bloque.w.fuera{opacity:.35}
+.bloque em{position:absolute;top:2px;right:5px;font-style:normal;font-size:9px;font-weight:900;color:var(--ink2);max-width:90%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.bloque.desc{grid-template-columns:1fr;background:rgba(68,3,3,.09);cursor:grab}
+.bloque.desc span{font-family:"BigNoodle",Impact,sans-serif;font-weight:400;font-size:16px;letter-spacing:.05em;color:var(--ink2)}
+.bloque.vacio{grid-template-columns:1fr;color:transparent}
+.bloque.vacio:hover{background:rgba(255,255,255,.6);color:var(--vino);box-shadow:inset 0 0 0 1px var(--line2)}
+.bloque.vacio span{font-size:20px;font-weight:400}
+.bloque.arrastrando{opacity:.3}
+.bloque.destino{box-shadow:0 0 0 2px var(--vino)!important}
+.fantasma{position:fixed;z-index:60;pointer-events:none;box-shadow:0 14px 30px rgba(28,23,20,.28);transform:rotate(-2deg) scale(1.05)}
 body.moviendo,body.moviendo *{cursor:grabbing!important}
-.slot.destino{background:rgba(255,248,220,.9);box-shadow:inset 0 0 0 2px var(--vino)}
-.per small{font-weight:400;font-size:12px;color:var(--ink3)}
-.mas{margin-top:6px;border:0;background:none;padding:6px 0;min-height:32px;color:var(--ink3);font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
-.mas:hover{color:var(--vino)}
-.slot.solo .mas{color:var(--oro)}
-.vacio{padding:40px 20px;text-align:center;border:1px dashed var(--line2);border-radius:14px;color:var(--ink2)}
-.vacio b.t{display:block;font-size:18px;color:var(--ink);margin-bottom:4px}
-</style>
-<style>
-.panel,.tarjeta,.paso{background:var(--glass);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(255,255,255,.7)!important;border-radius:18px!important;box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 20px 50px -30px rgba(120,84,30,.35)}
-.panel{padding:16px}
-.panel h2{margin:0;font-size:16px;font-weight:900}
-.panel>p{margin:2px 0 12px;font-size:13px;color:var(--ink3)}
-.hrs{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:9px 0;border-top:1px solid var(--line)}
-.hrs b{font-size:14px;font-weight:700}
-.hrs small{font-size:13px;color:var(--ink3);font-variant-numeric:tabular-nums}
-.hrs small strong{color:var(--ink);font-weight:900}
-.hrs i{grid-column:1/-1;display:block;height:4px;border-radius:2px;background:var(--s1);overflow:hidden}
+.malla td.hrs{padding:6px 8px;text-align:right;background:rgba(250,244,231,.6)}
+.hrs b{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums}
+.hrs small{font-size:12px;color:var(--ink3)}
+.hrs i{display:block;height:4px;border-radius:2px;background:rgba(120,84,30,.12);overflow:hidden;margin:3px 0 2px}
 .hrs u{display:block;height:100%;background:var(--oro)}
-.hrs.ok u{background:var(--ok)}.hrs.ok small strong{color:var(--ok)}
-.hrs.pasa u{background:var(--bad)}.hrs.pasa small strong{color:var(--bad)}
-.hrs em{grid-column:1/-1;font-style:normal;font-size:12px;color:var(--ink3)}
-.hrs.ok em{color:var(--ok)}.hrs.pasa em{color:var(--bad)}
+.hrs em{display:block;font-style:normal;font-size:11px;color:var(--ink3);line-height:1.2}
+.hrs.ok b,.hrs.ok em{color:var(--ok)}.hrs.ok u{background:var(--ok)}
+.hrs.pasa b,.hrs.pasa em{color:var(--bad)}.hrs.pasa u{background:var(--bad)}
+.malla .hcab{position:sticky;top:0}
 </style>
-  <div class="lay">
-    <div>
-      <div id="vista"></div>
-      <div class="herr">
-        <button type="button" class="link" id="copiarAnt">Copiar semana anterior</button>
-        <button type="button" class="link" id="limpiar">Vaciar semana</button>
-        <span class="ayuda" style="margin:0">Arrastra un nombre para moverlo de turno o de día (en el celular, mantenlo presionado).</span>
-        <span class="estado" id="estado" style="margin-left:auto"><i></i><span>Cargando…</span></span>
-      </div>
-    </div>
-    <aside class="panel"><h2>Horas de la semana</h2><p id="horasSub">Meta: 42 h por barista</p><div id="pinceles"></div></aside>
+  <div id="vista"></div>
+  <div class="herr">
+    <button type="button" class="link" id="copiarAnt">Copiar semana anterior</button>
+    <button type="button" class="link" id="limpiar">Vaciar semana</button>
+    <span class="ayuda" style="margin:0">Toca un día para poner entrada y salida. Arrastra un día para moverlo a otro día o a otro barista.</span>
+    <span class="estado" id="estado"><i></i><span>Todo guardado</span></span>
   </div>
 </section>
 
 <style>
-.grid-eq{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:20px;align-items:start;margin-top:22px}
-.tarjeta{border:1px solid var(--line);border-radius:14px;padding:18px}
+.grid-eq{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px;align-items:start;margin-top:22px}
+.tarjeta{padding:18px}
 .tarjeta h2{margin:0;font-size:17px;font-weight:900}
 .tarjeta>p{margin:2px 0 12px;color:var(--ink3);font-size:13px}
 .reng{display:grid;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
-.reng.b{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 40px}
+.reng.b{grid-template-columns:28px minmax(0,1.3fr) minmax(0,1fr) 40px}
 .reng.s{grid-template-columns:minmax(0,1.6fr) minmax(0,.6fr) 40px}
-.reng.t{grid-template-columns:minmax(0,1fr) minmax(0,112px) minmax(0,112px) 40px}
-.reng.t .colores{grid-column:1/-1;display:flex;gap:6px;align-items:center}
+.reng.p{grid-template-columns:minmax(0,1fr) 40px}
+.reng .colores{grid-column:1/-1;display:flex;gap:6px}
 .colores button{width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:var(--c);box-shadow:0 0 0 1px var(--line2)}
 .colores button[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
+.tr2{grid-column:1/-1;display:grid;grid-template-columns:20px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center}
+.tn{font-size:12px;font-weight:900;color:var(--ink3);text-align:center}
+.orden{display:grid;gap:2px}
+.orden button{border:0;background:none;color:var(--ink3);font-size:10px;line-height:1;padding:3px;border-radius:5px}
+.orden button:hover:not([disabled]){color:var(--vino);background:rgba(255,255,255,.7)}
+.orden button[disabled]{opacity:.25;cursor:default}
 .x{width:40px;height:40px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--ink3);display:grid;place-items:center;font-size:14px}
 .x:hover{color:var(--bad);border-color:var(--line)}
 .agregar{display:flex;gap:8px;margin-top:10px}
 .agregar .campo{flex:1}
 select.campo{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink3) 50%),linear-gradient(135deg,var(--ink3) 50%,transparent 50%);background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px}
 input[type=time].campo{padding:8px}
-.ayuda{font-size:13px;color:var(--ink3);margin:10px 0 0}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.ok{color:var(--ok);font-size:13px;font-weight:700;min-height:1.2em;margin:8px 0 0}
 </style>
 <section id="vEquipo" hidden>
-  <h1>Equipo</h1><p class="sub">Baristas, turnos y tiendas. Lo que cambies aquí se usa en todo el horario.</p>
+  <h1>Equipo</h1><p class="sub">Baristas, tiendas y horarios rápidos. Recuerda tocar «Guardar cambios».</p>
   <div class="grid-eq">
-    <div class="tarjeta"><h2>Baristas</h2><p>En el orden en que aparecen en las listas.</p><div id="listaB"></div>
+    <div class="tarjeta vidrio"><h2>Baristas</h2><p>En el orden en que salen en el horario. Los rotantes van al final.</p><div id="listaB"></div>
       <form class="agregar" id="formB"><input class="campo" id="nuevoB" placeholder="Nombre del barista" autocomplete="off"><button class="btn pri" type="submit">Agregar</button></form></div>
-    <div class="tarjeta"><h2>Turnos</h2><p>Entrada y salida de cada turno.</p><div id="listaT"></div>
-      <form class="agregar" id="formT"><input class="campo" id="nuevoT" placeholder="Nombre del turno" autocomplete="off"><button class="btn pri" type="submit">Agregar</button></form></div>
-    <div class="tarjeta"><h2>Tiendas</h2><p>La sigla se usa en la imagen cuando envías todas las tiendas.</p><div id="listaS"></div>
-      <form class="agregar" id="formS"><input class="campo" id="nuevoS" placeholder="Nombre de la tienda" autocomplete="off"><button class="btn pri" type="submit">Agregar</button></form>
-      <div class="reng" style="grid-template-columns:minmax(0,1fr) 100px;margin-top:14px"><label for="limite" style="font-size:14px;color:var(--ink2)">Horas por semana</label><input class="campo" id="limite" type="number" min="1" max="80" step="1"></div>
-      <p class="ayuda">En Colombia la jornada máxima es de 42 horas semanales desde julio de 2026.</p></div>
-    <div class="tarjeta"><h2>Tu WhatsApp</h2><p>Para enviarte el horario y las copias. Se guarda solo en este navegador.</p>
-      <div class="reng" style="grid-template-columns:56px minmax(0,1fr)"><span style="font-weight:700;color:var(--ink2)">+57</span><input class="campo" id="miWa" type="tel" inputmode="numeric" placeholder="300 000 0000" autocomplete="tel-national" maxlength="14"></div></div>
-    <div class="tarjeta"><h2>Copia de seguridad</h2><p>Los horarios se guardan en este navegador. Descarga una copia de vez en cuando, o para pasarlos a otro celular o computador.</p>
+    <div class="tarjeta vidrio"><h2>Tiendas</h2><p>El color pinta los horarios de cada tienda.</p><div id="listaS"></div>
+      <form class="agregar" id="formS"><input class="campo" id="nuevoS" placeholder="Nombre de la tienda" autocomplete="off"><button class="btn pri" type="submit">Agregar</button></form></div>
+    <div class="tarjeta vidrio"><h2>Horarios rápidos</h2><p>Entradas y salidas que se usan seguido, para ponerlas con un toque.</p><div id="listaP"></div>
+      <form class="agregar" id="formP"><input class="campo" id="nuevoP" placeholder="Nombre (ej.: Mañana)" autocomplete="off"><button class="btn pri" type="submit">Agregar</button></form></div>
+    <div class="tarjeta vidrio"><h2>Ajustes</h2>
+      <div class="reng" style="grid-template-columns:minmax(0,1fr) 100px;border-top:0"><label for="limite" style="font-size:14px;color:var(--ink2)">Horas por semana</label><input class="campo" id="limite" type="number" min="1" max="80" step="1"></div>
+      <p class="ayuda" style="margin-top:0">En Colombia la jornada máxima es de 42 horas semanales desde julio de 2026.</p>
+      <div class="reng" style="grid-template-columns:minmax(0,1fr) 56px minmax(0,1.3fr);margin-top:10px"><label for="miWa" style="font-size:14px;color:var(--ink2)">Tu WhatsApp</label><span style="font-weight:700;color:var(--ink2);text-align:right">+57</span><input class="campo" id="miWa" type="tel" inputmode="numeric" placeholder="300 000 0000" autocomplete="tel-national" maxlength="14"></div>
+      <p class="ayuda" style="margin-top:0">Se guarda solo en este navegador.</p></div>
+    <div class="tarjeta vidrio"><h2>Copia de seguridad</h2><p>Los horarios viven en este navegador. Guarda una copia cada semana en tu WhatsApp.</p>
       <div class="dos"><button type="button" class="btn pri" id="btnCopia">Guardar copia</button><label class="btn" for="cargaCopia">Cargar copia</label></div>
       <input type="file" id="cargaCopia" accept=".json,application/json" hidden><p class="ok" id="okCopia"></p></div>
   </div>
 </section>
 
 <style>
-.env{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:24px;align-items:start;margin-top:22px}
-@media(max-width:880px){.env{grid-template-columns:minmax(0,1fr)}}
-.lienzo{border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.env{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:24px;align-items:start;margin-top:22px}
+@media(max-width:980px){.env{grid-template-columns:minmax(0,1fr)}}
+.lienzo{overflow:hidden;padding:0}
 .lienzo img{display:block;width:100%;height:auto}
 .pasos{display:grid;gap:14px}
-.paso{overflow:hidden;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.paso{overflow:hidden;padding:16px 18px}
 .paso h3{margin:0 0 4px;font-size:15px;font-weight:900}
 .paso p{margin:0 0 12px;font-size:13px;color:var(--ink3)}
 .paso>.btn{width:100%}
 .pills{display:flex;gap:6px;flex-wrap:wrap}
-.pill{min-height:38px;padding:6px 14px;border-radius:9px;border:1px solid var(--line2);background:#fff;font-weight:700;font-size:13px;color:var(--ink2)}
+.pill{min-height:38px;padding:6px 12px;border-radius:9px;border:1px solid var(--line2);background:#fff;font-weight:700;font-size:13px;color:var(--ink2);display:inline-flex;align-items:center;gap:7px}
+.pill small{font-weight:400;color:var(--ink3);font-size:12px}
 .pill[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
-textarea.campo{min-height:140px;font-size:13px;line-height:1.45;resize:vertical}
-.ok{color:var(--ok);font-size:13px;font-weight:700;min-height:1.2em;margin:8px 0 0}
-.tsis{max-height:240px;max-width:100%;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.pill[aria-pressed=true] small{color:rgba(255,255,255,.7)}
+textarea.campo{min-height:130px;font-size:13px;line-height:1.45;resize:vertical}
+.tsis{max-height:240px;max-width:100%;overflow:auto;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.6)}
 table.sis{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
 .sis th,.sis td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-.sis th{position:sticky;top:0;background:var(--s1);color:var(--ink3);font-weight:700}
-.totsis{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
-.totsis span{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--s1);color:var(--ink2)}
-.totsis span.ok{color:var(--ok)}.totsis span.pasa{color:var(--bad)}
-.dos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.sis th{position:sticky;top:0;background:#FBF4E4;color:var(--ink3);font-weight:700}
 </style>
 <section id="vEnviar" hidden>
-  <h1>Enviar</h1><p class="sub" id="envRango">El horario de la semana para tu WhatsApp.</p>
+  <h1>Enviar</h1><p class="sub" id="envRango"></p>
   <div class="env">
-    <div class="lienzo"><img id="imgHorario" alt="Imagen del horario de la semana"></div>
+    <div class="lienzo vidrio"><img id="imgHorario" alt="Imagen del horario de la semana"></div>
     <div class="pasos">
-      <div class="paso"><h3>Tienda</h3><p>Elige qué horario va en la imagen.</p><div class="pills" id="envSede"></div></div>
-      <div class="paso"><h3>Imagen para el grupo de baristas</h3><p>En el celular se abre compartir: toca WhatsApp y elige el grupo. En el computador se descarga para adjuntarla.</p>
+      <div class="paso vidrio"><h3>Tienda</h3><p>Qué horario va en la imagen.</p><div class="pills" id="envSede"></div></div>
+      <div class="paso vidrio"><h3>Imagen para el grupo de baristas</h3><p>En el celular se abre compartir: toca WhatsApp y elige el grupo. En el computador se descarga.</p>
         <button type="button" class="btn pri" id="btnImagen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 2.5 9 11M17.5 2.5l-5.5 15-3-6.5-6.5-3z"/></svg>Enviar imagen al grupo</button>
-        <p class="ok" id="okImg"></p><p class="ayuda" id="ayudaImg">Si no se abre WhatsApp, mantén presionada la imagen y elige Compartir.</p></div>
-      <div class="paso"><h3>Para cargar en el sistema</h3><p>Una fila por turno con entrada, salida y horas.</p>
-        <div class="totsis" id="totSis"></div><div class="tsis" id="tablaSis"></div>
+        <p class="ok" id="okImg"></p></div>
+      <div class="paso vidrio"><h3>Para cargar en el sistema</h3><p>Una fila por entrada y salida, con las horas.</p>
+        <div class="tsis" id="tablaSis"></div>
         <div class="dos"><button type="button" class="btn pri" id="btnSis">Copiar tabla</button><button type="button" class="btn" id="btnCsv">Descargar Excel</button></div><p class="ok" id="okSis"></p></div>
-      <div class="paso"><h3>Horario en texto</h3><p>Se abre tu chat de WhatsApp con el horario escrito.</p>
+      <div class="paso vidrio"><h3>Horario en texto</h3><p>Se abre tu chat de WhatsApp con el horario escrito.</p>
         <textarea class="campo" id="texto" readonly></textarea>
         <div class="dos"><a class="btn pri" id="btnWa" href="#" target="_blank" rel="noopener">Enviar a mi WhatsApp</a><button type="button" class="btn" id="btnTexto">Copiar texto</button></div><p class="ok" id="okTxt"></p></div>
     </div>
@@ -254,36 +250,28 @@ table.sis{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeri
 <style>
 .capa{position:fixed;inset:0;z-index:40;background:rgba(60,40,15,.22);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
 .capa.on{opacity:1;pointer-events:auto}
-.hoja{width:min(480px,100%);max-height:90vh;overflow:auto;background:#FFFCF4;border-radius:18px 18px 0 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom,0));transform:translateY(24px);transition:transform .35s var(--ease);box-shadow:0 20px 60px rgba(28,23,20,.2)}
+.hoja{width:min(500px,100%);max-height:92vh;overflow:auto;background:#FFFCF4;border-radius:18px 18px 0 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom,0));transform:translateY(24px);transition:transform .35s var(--ease);box-shadow:0 20px 60px rgba(28,23,20,.2)}
 .capa.on .hoja{transform:none}
 @media(min-width:700px){.capa{align-items:center}.hoja{border-radius:18px}}
 .hoja h2{margin:0;font-size:22px;font-weight:900;letter-spacing:-.01em}
-.hoja h2 .kitten{font:inherit;color:var(--ink3);font-weight:400;margin-left:6px}
-.hoja .sub{margin:2px 0 16px;font-size:14px;color:var(--ink3)}
-.hoja .lbl{display:block;font-size:12px;font-weight:700;color:var(--ink3);margin:16px 0 6px}
-.opciones{display:flex;gap:6px;flex-wrap:wrap}
-.pincel{min-height:44px;padding:6px 12px;border-radius:10px;border:1px solid var(--line2);background:#fff;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.2}
-.pincel b{font-size:13px;font-weight:900;display:flex;align-items:center;gap:6px}
-.pincel b i{width:8px;height:8px;border-radius:50%;background:var(--c,var(--ink3))}
-.pincel small{font-size:11px;color:var(--ink3)}
-.pincel[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
-.horas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hoja .sub{margin:2px 0 14px;font-size:14px;color:var(--ink3)}
+.hoja .lbl{display:block;font-size:12px;font-weight:700;color:var(--ink3);margin:14px 0 6px}
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;border-radius:11px;background:var(--s1)}
+.seg2 button{border:0;background:transparent;min-height:40px;border-radius:9px;font-weight:700;color:var(--ink2)}
+.seg2 button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(28,23,20,.1)}
+.tramos{margin-top:4px}
+.tcab,.tramo{display:grid;grid-template-columns:20px minmax(0,1fr) minmax(0,1fr) 40px;gap:8px;align-items:center}
+.tcab .lbl{margin:10px 0 2px!important}
+.tramo{margin-bottom:6px}
+.total{margin:4px 0 0;font-size:14px;font-weight:900;color:var(--vino)}
+.total.mal{color:var(--bad)}
+.diasc{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.diasc button{min-height:40px;border-radius:9px;border:1px solid var(--line2);background:#fff;font-weight:700;font-size:13px;color:var(--ink2)}
+.diasc button[aria-pressed=true]{background:var(--vino);border-color:var(--vino);color:#fff}
+.diasc button[disabled]{opacity:.55;cursor:default}
 .pie{display:flex;gap:8px;margin-top:20px}
 .pie .btn{flex:1}
-.elegir{display:grid;gap:4px}
-.opt{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:54px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.7);text-align:left}
-.opt::before{content:"";width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line2);background:#fff center/12px no-repeat}
-.opt[aria-pressed=true]{border-color:var(--vino);background:#FBF6F5}
-.opt[aria-pressed=true]::before{background-color:var(--vino);border-color:var(--vino);background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M2.5 6.2 5 8.5l4.5-5'/></svg>")}
-.opt b{display:block;font-size:15px;font-weight:700}
-.opt small{display:block;font-size:12px;color:var(--ink3)}
-.opt .oh{font-size:13px;color:var(--ink3);font-variant-numeric:tabular-nums}
-.opt .oh.ok{color:var(--ok);font-weight:700}.opt .oh.pasa{color:var(--bad);font-weight:700}
-.mas-b{grid-template-columns:22px minmax(0,1fr);border-style:dashed}
-.mas-b::before{content:"+";border:0;font-size:20px;line-height:20px;text-align:center;color:var(--vino);font-weight:700}
-.mas-b b{color:var(--vino)}
-.nuevo{display:flex;gap:8px;margin-top:4px}.nuevo .campo{flex:1}.nuevo[hidden]{display:none}
-.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);z-index:50;background:var(--ink);color:#fff;font-weight:700;font-size:14px;padding:10px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s var(--ease);display:flex;gap:14px;align-items:center;box-shadow:0 10px 30px rgba(28,23,20,.25)}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);z-index:50;background:var(--ink);color:#fff;font-weight:700;font-size:14px;padding:10px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s var(--ease);display:flex;gap:14px;align-items:center;box-shadow:0 10px 30px rgba(28,23,20,.25);max-width:calc(100% - 32px)}
 .toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast button{border:0;background:none;color:#F2C98A;font-weight:900;padding:4px}
 </style>
