@@ -76,7 +76,31 @@ function cargarLocal() {
     bars: [{ id: "b-tatiana", nombre: "Tatiana", sede: "lq", orden: 0 }, { id: "b-jose", nombre: "José", sede: "lq", orden: 1 }, { id: "b-juanpablo", nombre: "Juan Pablo", sede: "lq", orden: 2 }], sem: {}
   };
 }
-function guardarLocal() { try { localStorage.setItem(LS, JSON.stringify(local)); } catch (e) {} }
+// Guardado explícito: cada cambio queda como borrador (por si se cierra la página) y solo pasa a guardado con «Guardar cambios».
+const LSB = "hf-borrador-v1";
+let pend = false, recuperado = false;
+function leerBorrador() { try { const b = JSON.parse(localStorage.getItem(LSB) || "null"); if (b?.cfg && Array.isArray(b.bars)) { local = b; pend = true; recuperado = true; } } catch (e) {} }
+function guardarLocal() { pend = true; try { localStorage.setItem(LSB, JSON.stringify(local)); } catch (e) {} pintarGuardar(); }
+function guardarFirme() {
+  if (!pend) return;
+  try { localStorage.setItem(LS, JSON.stringify(local)); localStorage.removeItem(LSB); } catch (e) { aviso("No se pudo guardar en este navegador. Descarga una copia en Equipo."); return; }
+  pend = false; pintarGuardar(); aviso("Cambios guardados");
+}
+function descartarCambios() {
+  confirmar("¿Descartar los cambios?", "Vuelve a como estaba la última vez que guardaste.", "Descartar", () => {
+    try { localStorage.removeItem(LSB); } catch (e) {}
+    local = null; cargarLocal(); pend = false;
+    S.cfg = local.cfg; S.bars = local.bars; S.sem = structuredClone(local.sem[S.key] || {});
+    pintarGuardar(); pintarEquipo(); pintar(); aviso("Cambios descartados");
+  });
+}
+function pintarGuardar() {
+  const b = $("#btnGuardar"); if (!b) return;
+  b.classList.toggle("sucio", pend); b.disabled = !pend;
+  b.querySelector("span").textContent = pend ? "Guardar cambios" : "Guardado";
+  $("#btnDescartar").hidden = !pend;
+  estado(pend ? "Hay cambios sin guardar" : "Todo guardado en este navegador", !pend);
+}
 
 const colas = {};
 function enCola(path, fn) {
@@ -88,7 +112,7 @@ function estado(txt, on) { const e = $("#estado"); e.classList.toggle("on", !!on
 
 async function iniciar() {
   try { db = await (window.claude?.use?.("db") ?? null); } catch (e) { db = null; }
-  if (!db) { modoAlm = "local"; cargarLocal(); S.cfg = local.cfg; S.cfgOk = S.barsOk = S.semOk = true; S.bars = local.bars; S.sem = local.sem[S.key] || {}; estado("Se guarda solo en este celular o computador", false); pintar(); return; }
+  if (!db) { modoAlm = "local"; cargarLocal(); leerBorrador(); S.cfg = local.cfg; S.cfgOk = S.barsOk = S.semOk = true; S.bars = local.bars; S.sem = local.sem[S.key] || {}; pintarGuardar(); pintar(); if (recuperado) aviso("Tienes cambios sin guardar de la última vez: revísalos y toca Guardar cambios"); return; }
   modoAlm = "db";
   timer = setTimeout(() => estado("No se alcanza el horario guardado todavía…", false), 10000);
   unCfg = db.doc("config/general").onSnapshot(s => {
@@ -643,6 +667,10 @@ $("#capa").addEventListener("click", e => { if (e.target.id === "capa") return c
 addEventListener("keydown", e => { if (e.key === "Escape") cerrar(); });
 $("#envSede").addEventListener("click", e => { const b = e.target.closest("[data-es]"); if (b) { S.envSede = b.dataset.es; hacerImagen(); } });
 $("#btnImagen").onclick = enviarImagen;
+$("#btnGuardar").onclick = guardarFirme;
+$("#btnDescartar").onclick = descartarCambios;
+addEventListener("keydown", e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") { e.preventDefault(); guardarFirme(); } });
+addEventListener("beforeunload", e => { if (pend) { e.preventDefault(); e.returnValue = ""; } });
 $("#btnCopia").onclick = () => {
   const datos = { app: "horarios-forestal", version: 1, guardado: new Date().toISOString(), ...local };
   bajar(new Blob([JSON.stringify(datos, null, 1)], { type: "application/json" }), `Copia Horarios Forestal ${claveDe(new Date())}.json`);

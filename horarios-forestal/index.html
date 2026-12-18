@@ -45,7 +45,15 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .tabs button{border:0;background:transparent;min-height:40px;padding:6px 14px;border-radius:8px;font-weight:700;font-size:14px;color:var(--ink3)}
 .tabs button:hover{color:var(--ink)}
 .tabs button[aria-pressed=true]{color:var(--ink);background:rgba(255,252,243,.8);box-shadow:0 0 0 1px rgba(255,255,255,.8)}
-@media(max-width:620px){.tabs{order:3;width:100%;margin:0}.tabs button{flex:1}.barra-in>.btn span{display:none}.barra-in>.btn{margin-left:auto;padding:9px 12px}}
+.guarda{display:flex;align-items:center;gap:8px}
+.guardar{border-color:transparent;background:transparent;color:var(--ink3);padding:9px 12px}
+.guardar[disabled]{cursor:default}
+.guardar.sucio{background:#fff;color:var(--vino);border-color:var(--vino);box-shadow:0 6px 18px -8px rgba(68,3,3,.45)}
+.guardar.sucio svg{display:none}
+.guardar.sucio::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--vino);animation:late 1.4s ease-in-out infinite}
+@keyframes late{50%{opacity:.25}}
+#btnDescartar[hidden]{display:none}
+@media(max-width:620px){.guarda{margin-left:auto}.guarda .link{display:none}.tabs{order:3;width:100%;margin:0}.tabs button{flex:1}.barra-in>.btn span{display:none}.barra-in>.btn{padding:9px 12px}}
 main{position:relative;z-index:1;padding:28px max(20px,env(safe-area-inset-right)) 80px max(20px,env(safe-area-inset-left));max-width:1440px;margin:0 auto}
 h1{margin:0;font-size:clamp(26px,3.2vw,36px);font-weight:900;letter-spacing:-.02em;line-height:1.1}
 .sub{margin:4px 0 0;color:var(--ink2);font-size:15px}
@@ -58,6 +66,7 @@ h1{margin:0;font-size:clamp(26px,3.2vw,36px);font-weight:900;letter-spacing:-.02
       <button type="button" data-v="equipo" aria-pressed="false">Equipo</button>
       <button type="button" data-v="enviar" aria-pressed="false">Enviar</button>
     </nav>
+    <div class="guarda"><button type="button" class="link" id="btnDescartar" hidden>Descartar</button><button type="button" class="btn guardar" id="btnGuardar" disabled><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg><span>Guardado</span></button></div>
     <button type="button" class="btn pri" id="dockEnviar" aria-label="Enviar al grupo"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 2.5 9 11M17.5 2.5l-5.5 15-3-6.5-6.5-3z"/></svg><span>Enviar al grupo</span></button>
   </div>
 </header>
