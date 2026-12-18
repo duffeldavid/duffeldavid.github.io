@@ -28,9 +28,36 @@ a.btn{text-decoration:none}a.btn[data-off]{opacity:.6}
 .vidrio{background:var(--glass);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border:0;border-radius:18px;box-shadow:inset 0 0 0 1px rgba(60,40,10,.08)}
 .ayuda{font-size:13px;color:var(--ink3);margin:10px 0 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ── Pantalla de inicio (clave) ── */
+.acceso{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:20px;background:rgba(245,238,220,.28);-webkit-backdrop-filter:blur(34px) saturate(1.5);backdrop-filter:blur(34px) saturate(1.5);transition:opacity .6s var(--ease),visibility .6s}
+.acceso.fuera{opacity:0;visibility:hidden}
+.acc-card{width:min(330px,90vw);padding:30px 26px 24px;border-radius:30px;text-align:center;background:rgba(255,253,247,.42);-webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6);border:.5px solid rgba(255,255,255,.7);box-shadow:0 30px 60px -22px rgba(40,25,10,.35),inset 0 1px 0 rgba(255,255,255,.6)}
+.acc-card.error{animation:sacudir .45s var(--ease)}
+@keyframes sacudir{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+.acc-av{width:88px;height:88px;margin:0 auto;border-radius:50%;display:grid;place-items:center;font-size:30px;font-weight:700;color:#440303;background:linear-gradient(160deg,#F2D58F,#D9A95A);box-shadow:0 10px 24px -10px rgba(68,3,3,.4),inset 0 1px 0 rgba(255,255,255,.5)}
+.acc-nom{margin:14px 0 18px;font-size:17px;font-weight:700;color:var(--ink)}
+.acc-form{display:flex;align-items:center;gap:6px;padding:5px;border-radius:999px;background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 .5px rgba(60,40,10,.12)}
+.acc-in{flex:1;min-width:0;border:0;background:transparent;padding:9px 14px;font-size:16px;letter-spacing:.12em;outline:none;color:var(--ink)}
+.acc-in::placeholder{letter-spacing:0;color:var(--ink3)}
+.acc-go{width:36px;height:36px;flex:none;border:0;border-radius:50%;display:grid;place-items:center;background:#440303;color:#fff;box-shadow:0 4px 10px -4px rgba(68,3,3,.6)}
+.acc-go svg{width:17px;height:17px}
+.acc-msg{min-height:1.3em;margin:12px 0 0;font-size:13px;font-weight:600;color:var(--bad)}
+body.bloqueado{overflow:hidden}
 </style>
 </head>
 <body>
+<div class="acceso" id="acceso" role="dialog" aria-modal="true" aria-labelledby="accNom">
+  <div class="acc-card" id="accCard">
+    <div class="acc-av" aria-hidden="true">JT</div>
+    <p class="acc-nom" id="accNom">Jeimeth Tatiana</p>
+    <form class="acc-form" id="formAcc" autocomplete="off">
+      <input type="password" id="claveIn" class="acc-in" placeholder="Clave de acceso" aria-label="Clave de acceso" autocomplete="current-password">
+      <button type="submit" class="acc-go" aria-label="Entrar"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h11M11 5l5 5-5 5"/></svg></button>
+    </form>
+    <p class="acc-msg" id="accMsg" aria-live="polite"></p>
+  </div>
+</div>
 
 <style>
 .barra{position:sticky;top:0;z-index:20;background:rgba(245,238,220,.72);backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);border-bottom:.5px solid rgba(60,40,10,.14);padding-top:env(safe-area-inset-top,0)}
@@ -472,6 +499,26 @@ table.sis{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeri
 <div class="capa" id="capa" role="dialog" aria-modal="true" aria-labelledby="hojaTit"><div class="hoja" id="hoja"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script>
+(() => {
+  const HASH = "83777fc940226544ec424a7f23d6bbb45c5ece37d7662e31c7858f2514ef2717"; // SHA-256 de la clave
+  const acc = document.getElementById("acceso"), card = document.getElementById("accCard"), inp = document.getElementById("claveIn"), msg = document.getElementById("accMsg");
+  if (sessionStorage.getItem("hf-ok") === "1") { acc.classList.add("fuera"); return; }
+  document.body.classList.add("bloqueado");
+  // Mientras esté bloqueado, el teclado solo sirve para escribir la clave
+  addEventListener("keydown", e => { if (document.body.classList.contains("bloqueado") && e.target !== inp) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  const sha = async t => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, "0")).join("");
+  setTimeout(() => inp.focus(), 50);
+  document.getElementById("formAcc").addEventListener("submit", async e => {
+    e.preventDefault();
+    if ((await sha(inp.value)) === HASH) {
+      sessionStorage.setItem("hf-ok", "1"); document.body.classList.remove("bloqueado"); acc.classList.add("fuera"); msg.textContent = "";
+    } else {
+      msg.textContent = "Clave incorrecta"; inp.value = ""; card.classList.remove("error"); void card.offsetWidth; card.classList.add("error"); inp.focus();
+    }
+  });
+})();
+</script>
 <script src="js/logo.js"></script>
 <script src="js/horarios.js"></script>
 </body>
