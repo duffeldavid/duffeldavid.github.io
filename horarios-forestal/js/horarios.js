@@ -542,7 +542,7 @@ async function dibujarImagen(fs) {
   const x0 = pad + bW, xH = W - pad - xW;
   const H = top + HDR + gs.length * bandH + Math.max(1, filas) * filaH + 130;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d");
-  c.fillStyle = "#FFFCF0"; c.fillRect(0, 0, W, H);
+  c.fillStyle = "#FFFEF8"; c.fillRect(0, 0, W, H);
   logoCanvas(c, pad, 40, 180, VINO);
   const TB = 40 + LH + 196, SB = TB + 50, RULE = SB + 36;
   c.textBaseline = "alphabetic";
