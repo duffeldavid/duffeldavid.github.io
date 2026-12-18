@@ -609,8 +609,8 @@ async function hacerImagen() {
   const ops = [{ id: "todas", nombre: sedes().length > 1 ? "Todas las sedes" : "Todo el equipo" }, ...(sedes().length > 1 ? sedes() : [])];
   if (!ops.some(o => o.id === S.envSede)) S.envSede = "todas";
   $("#envSede").innerHTML = ops.map(o => `<button type="button" class="pill" data-es="${esc(o.id)}" aria-pressed="${o.id === S.envSede}">${esc(o.nombre)}</button>`).join("");
-  $("#envRango").textContent = `Semana ${rangoTxt(S.key, true)} — lista para el grupo de baristas.`;
-  $("#texto").value = textoWA(S.envSede);
+  $("#envRango").textContent = `Semana ${rangoTxt(S.key, true)} — para tu WhatsApp.`;
+  $("#texto").value = textoWA(S.envSede); pintarWa();
   pintarSistema();
   const cv = await dibujarImagen(S.envSede);
   cv.toBlob(b => { if (!b) return; blobImg = b; if (urlImg) URL.revokeObjectURL(urlImg); urlImg = URL.createObjectURL(b); $("#imgHorario").src = urlImg; }, "image/png");
@@ -624,7 +624,7 @@ async function enviarImagen() {
     try { await navigator.share({ files: [file], title: "Horario Forestal", text: `Horario Forestal · semana ${rangoTxt(S.key, true)}` }); $("#okImg").textContent = "Listo, enviado."; return; }
     catch (e) { if (e?.name === "AbortError") return; }
   }
-  bajar(blobImg, nombre); $("#okImg").textContent = "Imagen descargada. Adjúntala en el grupo de WhatsApp.";
+  bajar(blobImg, nombre); $("#okImg").textContent = "Imagen descargada. Adjúntala en tu WhatsApp.";
 }
 
 // ── Aviso ──
@@ -667,14 +667,27 @@ $("#capa").addEventListener("click", e => { if (e.target.id === "capa") return c
 addEventListener("keydown", e => { if (e.key === "Escape") cerrar(); });
 $("#envSede").addEventListener("click", e => { const b = e.target.closest("[data-es]"); if (b) { S.envSede = b.dataset.es; hacerImagen(); } });
 $("#btnImagen").onclick = enviarImagen;
+// WhatsApp propio: guardado solo en este navegador, nunca en el código público
+const miWa = () => { try { return (localStorage.getItem("hf-wa") || "").replace(/\D/g, ""); } catch (e) { return ""; } };
+function pintarWa() {
+  const n = miWa(), a = $("#btnWa");
+  if (n.length >= 10) { a.href = `https://wa.me/57${n.slice(-10)}?text=${encodeURIComponent($("#texto").value)}`; a.removeAttribute("data-off"); a.textContent = "Enviar a mi WhatsApp"; }
+  else { a.href = "#equipo"; a.setAttribute("data-off", ""); a.textContent = "Poner mi WhatsApp"; }
+}
+$("#btnWa").addEventListener("click", e => { if (miWa().length < 10) { e.preventDefault(); ir("equipo"); setTimeout(() => $("#miWa").focus(), 200); aviso("Escribe tu número de WhatsApp una vez"); } });
+$("#miWa").value = miWa();
+$("#miWa").addEventListener("input", e => { try { localStorage.setItem("hf-wa", e.target.value.replace(/\D/g, "")); } catch (x) {} pintarWa(); });
 $("#btnGuardar").onclick = guardarFirme;
 $("#btnDescartar").onclick = descartarCambios;
 addEventListener("keydown", e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") { e.preventDefault(); guardarFirme(); } });
 addEventListener("beforeunload", e => { if (pend) { e.preventDefault(); e.returnValue = ""; } });
 $("#btnCopia").onclick = () => {
+  if (pend) aviso("Ojo: la copia incluye cambios que aún no guardaste");
   const datos = { app: "horarios-forestal", version: 1, guardado: new Date().toISOString(), ...local };
-  bajar(new Blob([JSON.stringify(datos, null, 1)], { type: "application/json" }), `Copia Horarios Forestal ${claveDe(new Date())}.json`);
-  $("#okCopia").textContent = "Copia descargada. Guárdala en tu Drive o en WhatsApp.";
+  const nombre = `Copia Horarios Forestal ${claveDe(new Date())}.json`, blob = new Blob([JSON.stringify(datos, null, 1)], { type: "application/json" });
+  const file = new File([blob], nombre, { type: "application/json" });
+  if (navigator.canShare?.({ files: [file] })) { navigator.share({ files: [file], title: nombre }).then(() => $("#okCopia").textContent = "Copia enviada. Guárdala en tu chat de WhatsApp.").catch(() => {}); return; }
+  bajar(blob, nombre); $("#okCopia").textContent = "Copia descargada. Envíatela a tu WhatsApp para tenerla a salvo.";
 };
 $("#cargaCopia").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;

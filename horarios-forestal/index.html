@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Horarios Forestal</title>
-<meta name="description" content="Horarios de baristas de Café Forestal: arma la semana por tienda, cuenta las 42 horas y envía el horario al grupo.">
+<meta name="description" content="Horarios de baristas de Café Forestal: arma la semana por tienda, cuenta las 42 horas y envía el horario a tu WhatsApp.">
 <meta property="og:title" content="Horarios Forestal">
 <meta name="theme-color" content="#F8F0DE">
 <link rel="icon" href="icono.png">
@@ -25,6 +25,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .btn:hover{border-color:var(--ink3)}.btn:active{transform:scale(.98)}
 .btn.pri{background:var(--vino);color:#fff;border-color:var(--vino)}.btn.pri:hover{background:#5a0808}
 .btn svg{width:17px;height:17px}
+a.btn{text-decoration:none}a.btn[data-off]{opacity:.6}
 .link{border:0;background:none;padding:6px 2px;color:var(--ink2);font-size:14px;font-weight:700;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:4px}
 .link:hover{color:var(--ink)}
 .campo{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--line2);background:#fff;font-size:16px}
@@ -67,7 +68,7 @@ h1{margin:0;font-size:clamp(26px,3.2vw,36px);font-weight:900;letter-spacing:-.02
       <button type="button" data-v="enviar" aria-pressed="false">Enviar</button>
     </nav>
     <div class="guarda"><button type="button" class="link" id="btnDescartar" hidden>Descartar</button><button type="button" class="btn guardar" id="btnGuardar" disabled><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg><span>Guardado</span></button></div>
-    <button type="button" class="btn pri" id="dockEnviar" aria-label="Enviar al grupo"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 2.5 9 11M17.5 2.5l-5.5 15-3-6.5-6.5-3z"/></svg><span>Enviar al grupo</span></button>
+    <button type="button" class="btn pri" id="dockEnviar" aria-label="Enviar"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 2.5 9 11M17.5 2.5l-5.5 15-3-6.5-6.5-3z"/></svg><span>Enviar</span></button>
   </div>
 </header>
 
@@ -198,8 +199,10 @@ input[type=time].campo{padding:8px}
       <form class="agregar" id="formS"><input class="campo" id="nuevoS" placeholder="Nombre de la tienda" autocomplete="off"><button class="btn pri" type="submit">Agregar</button></form>
       <div class="reng" style="grid-template-columns:minmax(0,1fr) 100px;margin-top:14px"><label for="limite" style="font-size:14px;color:var(--ink2)">Horas por semana</label><input class="campo" id="limite" type="number" min="1" max="80" step="1"></div>
       <p class="ayuda">En Colombia la jornada máxima es de 42 horas semanales desde julio de 2026.</p></div>
+    <div class="tarjeta"><h2>Tu WhatsApp</h2><p>Para enviarte el horario y las copias. Se guarda solo en este navegador.</p>
+      <div class="reng" style="grid-template-columns:56px minmax(0,1fr)"><span style="font-weight:700;color:var(--ink2)">+57</span><input class="campo" id="miWa" type="tel" inputmode="numeric" placeholder="300 000 0000" autocomplete="tel-national" maxlength="14"></div></div>
     <div class="tarjeta"><h2>Copia de seguridad</h2><p>Los horarios se guardan en este navegador. Descarga una copia de vez en cuando, o para pasarlos a otro celular o computador.</p>
-      <div class="dos"><button type="button" class="btn pri" id="btnCopia">Descargar copia</button><label class="btn" for="cargaCopia">Cargar copia</label></div>
+      <div class="dos"><button type="button" class="btn pri" id="btnCopia">Guardar copia</button><label class="btn" for="cargaCopia">Cargar copia</label></div>
       <input type="file" id="cargaCopia" accept=".json,application/json" hidden><p class="ok" id="okCopia"></p></div>
   </div>
 </section>
@@ -229,20 +232,20 @@ table.sis{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeri
 .dos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 </style>
 <section id="vEnviar" hidden>
-  <h1>Enviar</h1><p class="sub" id="envRango">La imagen del horario, lista para el grupo de baristas.</p>
+  <h1>Enviar</h1><p class="sub" id="envRango">El horario de la semana para tu WhatsApp.</p>
   <div class="env">
     <div class="lienzo"><img id="imgHorario" alt="Imagen del horario de la semana"></div>
     <div class="pasos">
       <div class="paso"><h3>Tienda</h3><p>Elige qué horario va en la imagen.</p><div class="pills" id="envSede"></div></div>
-      <div class="paso"><h3>Imagen para el grupo</h3><p>En el celular se abre el menú de compartir para elegir WhatsApp. En el computador se descarga.</p>
-        <button type="button" class="btn pri" id="btnImagen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 2.5 9 11M17.5 2.5l-5.5 15-3-6.5-6.5-3z"/></svg>Enviar imagen</button>
+      <div class="paso"><h3>Imagen del horario</h3><p>En el celular se abre el menú de compartir: elige WhatsApp. En el computador se descarga.</p>
+        <button type="button" class="btn pri" id="btnImagen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 2.5 9 11M17.5 2.5l-5.5 15-3-6.5-6.5-3z"/></svg>Compartir imagen</button>
         <p class="ok" id="okImg"></p><p class="ayuda" id="ayudaImg">Si no se abre WhatsApp, mantén presionada la imagen y elige Compartir.</p></div>
       <div class="paso"><h3>Para cargar en el sistema</h3><p>Una fila por turno con entrada, salida y horas.</p>
         <div class="totsis" id="totSis"></div><div class="tsis" id="tablaSis"></div>
         <div class="dos"><button type="button" class="btn pri" id="btnSis">Copiar tabla</button><button type="button" class="btn" id="btnCsv">Descargar Excel</button></div><p class="ok" id="okSis"></p></div>
-      <div class="paso"><h3>Mensaje de texto</h3><p>Para pegar debajo de la imagen.</p>
+      <div class="paso"><h3>Horario en texto</h3><p>Se abre tu chat de WhatsApp con el horario escrito.</p>
         <textarea class="campo" id="texto" readonly></textarea>
-        <button type="button" class="btn" id="btnTexto" style="margin-top:8px;width:100%">Copiar texto</button><p class="ok" id="okTxt"></p></div>
+        <div class="dos"><a class="btn pri" id="btnWa" href="#" target="_blank" rel="noopener">Enviar a mi WhatsApp</a><button type="button" class="btn" id="btnTexto">Copiar texto</button></div><p class="ok" id="okTxt"></p></div>
     </div>
   </div>
 </section>
