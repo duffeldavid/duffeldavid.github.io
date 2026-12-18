@@ -536,13 +536,13 @@ async function dibujarImagen(fs) {
   await cargarFuentes();
   const LH = ((LOGO()?.vb?.[3] / LOGO()?.vb?.[2]) || 0.4) * 180;
   const gs = grupos(fs), filas = gs.reduce((n, g) => n + g.bars.length, 0);
-  const W = 2000, pad = 50, bW = 330, xW = 150, colW = (W - pad * 2 - bW - xW) / 14, filaH = 88, bandH = 84, top = Math.round(300 + LH), HDR = 112;
+  const W = 2000, pad = 50, bW = 330, xW = 150, colW = (W - pad * 2 - bW - xW) / 14, filaH = 88, bandH = 84, top = Math.round(352 + LH), HDR = 112;
   const x0 = pad + bW, xH = W - pad - xW;
   const H = top + HDR + gs.length * bandH + Math.max(1, filas) * filaH + 130;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d");
   c.fillStyle = "#FFFCF0"; c.fillRect(0, 0, W, H);
   logoCanvas(c, pad, 40, 180, VINO);
-  const TB = 40 + LH + 142, SB = TB + 48, RULE = SB + 34;
+  const TB = 40 + LH + 196, SB = TB + 50, RULE = SB + 36;
   c.textBaseline = "alphabetic";
   c.textAlign = "left"; c.fillStyle = VINO; c.font = `900 110px ${LATO}`; c.fillText("Horarios", pad - 4, TB);
   c.font = `700 30px ${LATO}`; c.fillStyle = "rgba(68,3,3,.78)"; c.fillText(("Semana " + rangoTxt(S.key, true)).toUpperCase(), pad, SB);
