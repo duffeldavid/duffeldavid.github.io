@@ -247,7 +247,7 @@ function pintarTabla() {
     <colgroup><col class="c-b">${SEMANA.map(() => `<col class="c-h"><col class="c-h">`).join("")}<col class="c-x"></colgroup>
     <thead><tr><th rowspan="2" class="st st2">Barista</th>${SEMANA.map(i => { const f = fechaDe(i); return `<th colspan="2" class="dcab${claveDe(f) === hoy ? " hoy" : ""}">${DIAS_L[i]}<small>${fCorta(f)}</small></th>`; }).join("")}<th rowspan="2" class="hcab">Horas</th></tr>
     <tr class="es">${SEMANA.map(() => `<th>Entrada</th><th>Salida</th>`).join("")}</tr></thead>
-    <tbody>${gs.map(g => `<tr class="gcab" style="--c:${esc(g.color || "#D6C29C")}"><th colspan="16"><div><b>${esc(g.nombre)}</b><span>${g.bars.length} barista${g.bars.length === 1 ? "" : "s"}</span>${liderHTML(g)}<button type="button" class="link chico" data-addb="${esc(g.id)}">+ Barista</button></div></th></tr>` + g.bars.map((b, j) => `<tr data-fila="${esc(b.id)}" style="--c:${esc(g.color || "#D6C29C")}"><th class="st st2 nom"><button type="button" class="nomb" data-sem="${esc(b.id)}"><i class="av" style="--c:${esc(colorDe(b))}">${esc(iniciales(b.nombre))}</i><span><span class="nn">${esc(b.nombre)}</span>${rolHTML(b)}</span></button></th>${SEMANA.map(i => htmlDia(b, i)).join("")}${htmlHoras(b)}</tr>`).join("")).join("")}</tbody></table></div>`;
+    <tbody>${gs.map(g => `<tr class="gcab" data-gid="${esc(g.id)}" style="--c:${esc(g.color || "#D6C29C")}"><th colspan="16"><div><b>${esc(g.nombre)}</b><span>${g.bars.length} barista${g.bars.length === 1 ? "" : "s"}</span>${liderHTML(g)}<button type="button" class="link chico" data-addb="${esc(g.id)}">+ Barista</button></div></th></tr>` + g.bars.map((b, j) => `<tr data-fila="${esc(b.id)}" style="--c:${esc(g.color || "#D6C29C")}"><th class="st st2 nom"><button type="button" class="nomb" draggable="true" data-drag="${esc(b.id)}" data-sem="${esc(b.id)}"><i class="av" style="--c:${esc(colorDe(b))}">${esc(iniciales(b.nombre))}</i><span><span class="nn">${esc(b.nombre)}</span>${rolHTML(b)}</span></button></th>${SEMANA.map(i => htmlDia(b, i)).join("")}${htmlHoras(b)}</tr>`).join("")).join("")}</tbody></table></div>`;
   const w = $("#tablaWrap");
   if (sc != null) w.scrollLeft = sc;
   else if (!pintarTabla.hecho) { pintarTabla.hecho = true; const i = new Date().getDay(), th = $$(".dcab", w)[i]; if (th && S.key === claveDe(domingoDe(new Date())) && w.scrollWidth > w.clientWidth + 20) w.scrollLeft = Math.max(0, th.offsetLeft - 210); }
@@ -441,6 +441,25 @@ addEventListener("pointermove", e => {
 addEventListener("pointerup", () => { if (DR.el) terminar(true); });
 addEventListener("pointercancel", () => { if (DR.el) terminar(false); });
 addEventListener("touchmove", e => { if (DR.on) e.preventDefault(); }, { passive: false });
+$("#vista").addEventListener("dragstart", e => {
+  const n = e.target.closest?.("[data-drag]"); if (!n) return;
+  e.dataTransfer.setData("text/plain", n.dataset.drag); e.dataTransfer.effectAllowed = "move";
+  document.body.classList.add("arrastrando");
+});
+$("#vista").addEventListener("dragend", () => { document.body.classList.remove("arrastrando"); $$(".gcab.soltar").forEach(r => r.classList.remove("soltar")); });
+$("#vista").addEventListener("dragover", e => {
+  const t = e.target.closest?.(".gcab[data-gid]"); if (!t || !document.body.classList.contains("arrastrando")) return;
+  e.preventDefault(); $$(".gcab.soltar").forEach(r => { if (r !== t) r.classList.remove("soltar"); }); t.classList.add("soltar");
+});
+$("#vista").addEventListener("dragleave", e => { const t = e.target.closest?.(".gcab[data-gid]"); if (t && !t.contains(e.relatedTarget)) t.classList.remove("soltar"); });
+$("#vista").addEventListener("drop", e => {
+  const t = e.target.closest?.(".gcab[data-gid]"); if (!t) return;
+  e.preventDefault(); t.classList.remove("soltar"); document.body.classList.remove("arrastrando");
+  const id = e.dataTransfer.getData("text/plain"), b = barista(id), gid = t.dataset.gid;
+  if (!b || !gid || b.grupo === gid) return;
+  const nombreTienda = sede(gid)?.nombre || "Rotantes";
+  b.grupo = gid; cambio(); pintar(); aviso(`${b.nombre} ahora está en ${nombreTienda}`);
+});
 $("#vista").addEventListener("click", e => {
   if (DR.hecho) { DR.hecho = false; return; }
   const ab = e.target.closest("[data-addb]"); if (ab) return abrirAlta(ab.dataset.addb);
