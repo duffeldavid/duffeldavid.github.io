@@ -86,9 +86,7 @@ function porDefecto() {
     cfg: {
       sedes,
       plantillas: [
-        { id: "p1", nombre: "Mañana", tramos: [{ ini: "07:00", fin: "11:00" }, { ini: "11:30", fin: "14:30" }] },
-        { id: "p2", nombre: "Media", tramos: [{ ini: "09:00", fin: "13:00" }, { ini: "13:30", fin: "17:00" }] },
-        { id: "p3", nombre: "Tarde", tramos: [{ ini: "13:00", fin: "20:00" }] },
+        { id: "p1", nombre: "Apertura", tramos: [{ ini: "07:00", fin: "11:00" }, { ini: "11:30", fin: "14:30" }] },
         { id: "p4", nombre: "Cierre", tramos: [{ ini: "14:30", fin: "20:30" }] }],
       limite: 42
     },
@@ -98,7 +96,8 @@ function porDefecto() {
 }
 function cargarLocal() { try { local = JSON.parse(localStorage.getItem(LS) || "null"); } catch (e) { local = null; } if (!local?.cfg) local = porDefecto(); }
 function leerBorrador() { try { const b = JSON.parse(localStorage.getItem(LSB) || "null"); if (b?.cfg && Array.isArray(b.bars)) { local = b; pend = true; recuperado = true; } } catch (e) {} }
-function enlazar() { S.cfg = local.cfg; S.bars = local.bars; local.sem[S.key] = local.sem[S.key] || {}; S.sem = local.sem[S.key]; }
+function migrarPlantillas() { if (!S.cfg?.plantillas) return; S.cfg.plantillas = S.cfg.plantillas.filter(p => !/^(media|tarde)$/i.test(p.nombre.trim())).map(p => /^mañana$/i.test(p.nombre.trim()) ? { ...p, nombre: "Apertura" } : p); }
+function enlazar() { S.cfg = local.cfg; S.bars = local.bars; migrarPlantillas(); local.sem[S.key] = local.sem[S.key] || {}; S.sem = local.sem[S.key]; }
 function cambio() { pend = true; try { localStorage.setItem(LSB, JSON.stringify(local)); } catch (e) {} pintarGuardar(); }
 async function cargarNube() {
   try {
