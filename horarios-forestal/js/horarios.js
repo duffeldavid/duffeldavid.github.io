@@ -231,7 +231,7 @@ function pintarMovil() {
   const enTurno = i => S.bars.filter(b => { const c = celda(b.id, i); return c?.t === "w" && (S.filtro === "todas" || c.sede === S.filtro); }).length;
   v.innerHTML = `<div class="mdias" id="mdias">${SEMANA.map(i => { const f = fechaDe(i); return `<button type="button" data-dia="${i}" aria-pressed="${i === d}" class="${claveDe(f) === hoy ? "hoy" : ""}"><small>${DIAS[i]}</small><b>${f.getDate()}</b><i>${enTurno(i) || ""}</i></button>`; }).join("")}</div>
     <div class="mtit"><h2>${DIAS_L[d]} ${fechaDe(d).getDate()}</h2><span>${enTurno(d)} en turno</span></div>
-    <div class="mlista" id="mlista">${gs.length ? gs.map(g => { const n = g.bars.filter(b => { const c = celda(b.id, d); return c?.t === "w"; }).length; return `<section class="mg" style="--c:${esc(g.color || "#D6C29C")}"><header class="mgcab"><b>${esc(g.nombre)}</b><span><strong>${n}</strong> de ${g.bars.length} en turno</span></header><div class="mcard">${g.bars.map(b => htmlFila(b, d)).join("")}</div>${n ? `<div class="escala"><span>5:00</span><span>12:00</span><span>17:00</span><span>23:00</span></div>` : ""}</section>`; }).join("") : `<div class="vacio"><b>Nadie en esta tienda</b>Ningún barista trabaja en ella esta semana.</div>`}</div>`;
+    <div class="mlista" id="mlista">${gs.length ? gs.map(g => { const n = g.bars.filter(b => { const c = celda(b.id, d); return c?.t === "w"; }).length; return `<section class="mg" style="--c:${esc(g.color || "#D6C29C")}"><header class="mgcab"><b>${esc(g.nombre)}</b><span><strong>${n}</strong> de ${g.bars.length} en turno</span><button type="button" class="link chico" data-addb="${esc(g.id)}">+ Barista</button></header><div class="mcard">${g.bars.map(b => htmlFila(b, d)).join("")}</div>${n ? `<div class="escala"><span>5:00</span><span>12:00</span><span>17:00</span><span>23:00</span></div>` : ""}</section>`; }).join("") : `<div class="vacio"><b>Nadie en esta tienda</b>Ningún barista trabaja en ella esta semana.</div>`}</div>`;
 }
 function pintarTabla() {
   const gs = grupos(), v = $("#vista"), hoy = claveDe(new Date());
@@ -242,7 +242,7 @@ function pintarTabla() {
     <colgroup><col class="c-b">${SEMANA.map(() => `<col class="c-h"><col class="c-h">`).join("")}<col class="c-x"></colgroup>
     <thead><tr><th rowspan="2" class="st st2">Barista</th>${SEMANA.map(i => { const f = fechaDe(i); return `<th colspan="2" class="dcab${claveDe(f) === hoy ? " hoy" : ""}">${DIAS_L[i]}<small>${fCorta(f)}</small></th>`; }).join("")}<th rowspan="2" class="hcab">Horas</th></tr>
     <tr class="es">${SEMANA.map(() => `<th>Entrada</th><th>Salida</th>`).join("")}</tr></thead>
-    <tbody>${gs.map(g => `<tr class="gcab" style="--c:${esc(g.color || "#D6C29C")}"><th colspan="16"><div><b>${esc(g.nombre)}</b><span>${g.bars.length} barista${g.bars.length === 1 ? "" : "s"}</span></div></th></tr>` + g.bars.map((b, j) => `<tr data-fila="${esc(b.id)}" style="--c:${esc(g.color || "#D6C29C")}"><th class="st st2 nom"><button type="button" class="nomb" data-sem="${esc(b.id)}"><i class="av" style="--c:${esc(colorDe(b))}">${esc(iniciales(b.nombre))}</i><span>${esc(b.nombre)}${rolHTML(b)}</span></button></th>${SEMANA.map(i => htmlDia(b, i)).join("")}${htmlHoras(b)}</tr>`).join("")).join("")}</tbody></table></div>`;
+    <tbody>${gs.map(g => `<tr class="gcab" style="--c:${esc(g.color || "#D6C29C")}"><th colspan="16"><div><b>${esc(g.nombre)}</b><span>${g.bars.length} barista${g.bars.length === 1 ? "" : "s"}</span><button type="button" class="link chico" data-addb="${esc(g.id)}">+ Barista</button></div></th></tr>` + g.bars.map((b, j) => `<tr data-fila="${esc(b.id)}" style="--c:${esc(g.color || "#D6C29C")}"><th class="st st2 nom"><button type="button" class="nomb" data-sem="${esc(b.id)}"><i class="av" style="--c:${esc(colorDe(b))}">${esc(iniciales(b.nombre))}</i><span>${esc(b.nombre)}${rolHTML(b)}</span></button></th>${SEMANA.map(i => htmlDia(b, i)).join("")}${htmlHoras(b)}</tr>`).join("")).join("")}</tbody></table></div>`;
   const w = $("#tablaWrap");
   if (sc != null) w.scrollLeft = sc;
   else if (!pintarTabla.hecho) { pintarTabla.hecho = true; const i = new Date().getDay(), th = $$(".dcab", w)[i]; if (th && S.key === claveDe(domingoDe(new Date())) && w.scrollWidth > w.clientWidth + 20) w.scrollLeft = Math.max(0, th.offsetLeft - 210); }
@@ -334,6 +334,26 @@ $("#capa").addEventListener("input", e => {
 $("#capa").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("input")) { e.preventDefault(); $("#hoja [data-acc=ok], #hoja [data-acc=si], #hoja [data-acc=crear]")?.click(); } });
 addEventListener("keydown", e => { if (e.key === "Escape") cerrar(); });
 
+function opcionesGrupo(sel) {
+  return sedes().map(s => `<option value="${esc(s.id)}"${s.id === sel ? " selected" : ""}>${esc(s.nombre)}</option>`).join("") + `<option value="${ROT}"${!sede(sel) ? " selected" : ""}>Rotante</option>`;
+}
+function abrirAlta(gid) {
+  abrir(`<h2 id="hojaTit">Nuevo barista</h2><p class="sub">Para cuando entra alguien al equipo.</p>
+    <span class="lbl2">Nombre</span><input class="campo" id="aNom" placeholder="Nombre y apellido" autocomplete="off">
+    <span class="lbl2">Tienda</span><select class="campo" id="aGrp">${opcionesGrupo(gid)}</select>
+    <span class="lbl2">Rol</span><select class="campo" id="aRol"><option value="">Sin rol</option><option value="lider">Líder</option><option value="auxiliar">Auxiliar</option></select>
+    <div class="pie"><button type="button" class="btn" data-acc="no">Cancelar</button><button type="button" class="btn pri" data-acc="si">Agregar</button></div>`, e => {
+    const a = e.target.closest("[data-acc]")?.dataset.acc;
+    if (a === "no") return cerrar();
+    if (a === "si") {
+      const n = $("#aNom").value.trim(); if (!n) return $("#aNom").focus();
+      local.bars.push({ id: uid("b"), nombre: n, grupo: $("#aGrp").value, rol: $("#aRol").value, orden: Math.max(-1, ...S.bars.map(b => b.orden ?? 0)) + 1 });
+      cerrar(); cambio(); pintarEquipo(); pintar(); aviso(`${n} agregado`);
+    }
+  });
+  setTimeout(() => $("#aNom")?.focus(), 80);
+}
+
 // ── La semana de un barista ──
 function textoBarista(b) {
   return `*Tu horario Forestal · ${b.nombre}*\nSemana ${rangoTxt(S.key, true)}\n` + SEMANA.map(i => { const c = celda(b.id, i), f = fechaDe(i); return `\n*${DIAS_L[i]} ${f.getDate()}:* ${!c ? "sin asignar" : c.t === "desc" ? "Descanso" : `${c.tramos.map(t => `${hh(t.ini)}–${hh(t.fin)}`).join(" y ")} · ${sede(c.sede)?.nombre || ""}`}`; }).join("") + `\n\nTotal: ${fmtHoras(horasDe(b.id).h)} h`;
@@ -344,9 +364,22 @@ function abrirSemana(bid) {
   abrir(`<div class="semcab" style="--c:${esc(colorDe(b))}"><span class="av grande">${esc(iniciales(b.nombre))}</span><div><h2 id="hojaTit">${esc(b.nombre)}</h2><p class="sub" style="margin:0">${sede(b.grupo)?.nombre || "Rotante"}, semana del ${rangoTxt(S.key)}</p></div>
       <svg class="anillo ${est}" viewBox="0 0 64 64"><circle cx="32" cy="32" r="${R0}"/><circle cx="32" cy="32" r="${R0}" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - pct)}"/><text x="32" y="31">${fmtHoras(h.h)}</text><text x="32" y="44" class="t2">de ${L} h</text></svg></div>
     <div class="semlista">${SEMANA.map(i => { const c = celda(bid, i), f = fechaDe(i), s = sede(c?.sede); return `<button type="button" class="semd" data-b="${esc(bid)}" data-d="${i}" style="--c:${esc(s?.color || "#D6C29C")}"><span class="sd"><small>${DIAS[i]}</small><b>${f.getDate()}</b></span><span class="sx">${!c ? `<em>Sin asignar</em>` : c.t === "desc" ? `<span class="descm">Descanso</span>` : `<b>${c.tramos.map(t => `${hh(t.ini)} – ${hh(t.fin)}`).join("<br>")}</b><small><i></i>${esc(s?.nombre || "")}, ${fmtHoras(horasCelda(c))} h</small>`}</span>${c?.t === "w" ? lineaTiempo(c) : ""}</button>`; }).join("")}</div>
+    <div class="masop" style="margin-top:14px"><span class="lbl2">Datos del barista</span>
+      <input class="campo" id="eNom" value="${esc(b.nombre)}" aria-label="Nombre">
+      <select class="campo" id="eGrp" aria-label="Tienda">${opcionesGrupo(b.grupo)}</select>
+      <select class="campo" id="eRol" aria-label="Rol"><option value="">Sin rol</option><option value="lider"${b.rol === "lider" ? " selected" : ""}>Líder</option><option value="auxiliar"${b.rol === "auxiliar" ? " selected" : ""}>Auxiliar</option></select>
+      <div class="dos"><button type="button" class="btn" data-acc="datos">Guardar datos</button><button type="button" class="btn vaciarb" data-acc="quitar">Quitar de la lista</button></div></div>
     <div class="pie"><a class="btn" href="https://wa.me/?text=${encodeURIComponent(textoBarista(b))}" target="_blank" rel="noopener">Enviarle su horario</a><button type="button" class="btn pri" data-acc="cerrar">Listo</button></div>`, e => {
     const q = e.target.closest("button"); if (!q) return;
     if (q.dataset.acc === "cerrar") return cerrar();
+    if (q.dataset.acc === "datos") {
+      const n = $("#eNom").value.trim(); if (!n) return $("#eNom").focus();
+      b.nombre = n; b.grupo = $("#eGrp").value; b.rol = $("#eRol").value;
+      cambio(); pintarEquipo(); pintar(); return aviso(`Datos de ${n} guardados`);
+    }
+    if (q.dataset.acc === "quitar") return confirmar(`¿Quitar a ${b.nombre}?`, "Deja de aparecer en el horario. Sus horarios de esta semana también se quitan.", "Quitar", () => {
+      local.bars.splice(local.bars.indexOf(b), 1); cambio(); pintarEquipo(); pintar(); aviso(`${b.nombre.split(" ")[0]} quitado de la lista`);
+    });
     if (q.dataset.d) { cerrar(); setTimeout(() => abrirDia(q.dataset.b, Number(q.dataset.d)), 60); }
   });
 }
@@ -391,6 +424,7 @@ addEventListener("pointercancel", () => { if (DR.el) terminar(false); });
 addEventListener("touchmove", e => { if (DR.on) e.preventDefault(); }, { passive: false });
 $("#vista").addEventListener("click", e => {
   if (DR.hecho) { DR.hecho = false; return; }
+  const ab = e.target.closest("[data-addb]"); if (ab) return abrirAlta(ab.dataset.addb);
   const qd = e.target.closest("[data-qd]"); if (qd) { e.stopPropagation(); return asignarVarias([[qd.dataset.qd, Number(qd.dataset.d), { t: "desc" }]], `${barista(qd.dataset.qd)?.nombre.split(" ")[0]} descansa el ${DIAS_L[Number(qd.dataset.d)].toLowerCase()}`); }
   const sm = e.target.closest("[data-sem]"); if (sm) return abrirSemana(sm.dataset.sem);
   const bl = e.target.closest(".bloque, .mdia"); if (bl) return abrirDia(bl.dataset.b, Number(bl.dataset.d));
