@@ -85,6 +85,11 @@ body.bloqueado{overflow:hidden}
 .mn b .nn{display:block;width:auto;flex:none}
 .mn .rolt{position:absolute;top:0;right:0;margin:0}
 .mn b:has(.rolt) .nn{padding-right:70px}
+/* ── Vidrio claro tipo Apple: toma el color del fondo detrás ── */
+.btn,.btn.pri,.guardar.sucio,.acc-go,.pill[aria-pressed=true]{background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.2))!important;color:var(--vino)!important;-webkit-backdrop-filter:blur(24px) saturate(1.9);backdrop-filter:blur(24px) saturate(1.9);border:.5px solid rgba(255,255,255,.85)!important;box-shadow:0 12px 28px -14px rgba(68,3,3,.32),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.25)!important;text-shadow:none!important}
+.btn:hover,.btn.pri:hover,.guardar.sucio:hover{background:linear-gradient(180deg,rgba(255,255,255,.68),rgba(255,255,255,.28))!important}
+.btn svg,.guardar svg{color:var(--vino)}
+.pill[aria-pressed=true] small{color:rgba(68,3,3,.7)}
 </style>
 </head>
 <body>
