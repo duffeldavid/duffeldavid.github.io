@@ -343,20 +343,33 @@ function opcionesGrupo(sel) {
   return sedes().map(s => `<option value="${esc(s.id)}"${s.id === sel ? " selected" : ""}>${esc(s.nombre)}</option>`).join("") + `<option value="${ROT}"${!sede(sel) ? " selected" : ""}>Rotante</option>`;
 }
 function abrirAlta(gid) {
-  abrir(`<h2 id="hojaTit">Nuevo barista</h2><p class="sub">Para cuando entra alguien al equipo.</p>
-    <span class="lbl2">Nombre</span><input class="campo" id="aNom" placeholder="Nombre y apellido" autocomplete="off">
+  const todos = [...local.bars].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  const opts = todos.map(b => `<option value="${esc(b.id)}">${esc(b.nombre)} · ${esc(sede(b.grupo)?.nombre || "sin tienda")}</option>`).join("");
+  abrir(`<h2 id="hojaTit">Nuevo barista</h2><p class="sub">Elige uno de tu lista para moverlo a otra tienda, o escribe alguien nuevo.</p>
+    <span class="lbl2">Barista</span><select class="campo" id="aPick"><option value="">+ Nuevo barista</option>${opts}</select>
+    <div id="aNuevo"><span class="lbl2">Nombre</span><input class="campo" id="aNom" placeholder="Nombre y apellido" autocomplete="off"></div>
     <span class="lbl2">Tienda</span><select class="campo" id="aGrp">${opcionesGrupo(gid)}</select>
     <span class="lbl2">Rol</span><select class="campo" id="aRol"><option value="">Sin rol</option><option value="lider">Líder</option><option value="auxiliar">Auxiliar</option></select>
     <div class="pie"><button type="button" class="btn" data-acc="no">Cancelar</button><button type="button" class="btn pri" data-acc="si">Agregar</button></div>`, e => {
     const a = e.target.closest("[data-acc]")?.dataset.acc;
     if (a === "no") return cerrar();
     if (a === "si") {
+      const pick = $("#aPick").value, grp = $("#aGrp").value, rol = $("#aRol").value;
+      if (pick) {
+        const b = local.bars.find(x => x.id === pick); if (!b) return;
+        b.grupo = grp; b.rol = rol;
+        cerrar(); cambio(); pintarEquipo(); pintar(); aviso(`${b.nombre} ahora está en ${sede(grp)?.nombre || "su tienda"}`); return;
+      }
       const n = $("#aNom").value.trim(); if (!n) return $("#aNom").focus();
-      local.bars.push({ id: uid("b"), nombre: n, grupo: $("#aGrp").value, rol: $("#aRol").value, orden: Math.max(-1, ...S.bars.map(b => b.orden ?? 0)) + 1 });
+      local.bars.push({ id: uid("b"), nombre: n, grupo: grp, rol, orden: Math.max(-1, ...S.bars.map(b => b.orden ?? 0)) + 1 });
       cerrar(); cambio(); pintarEquipo(); pintar(); aviso(`${n} agregado`);
     }
   });
-  setTimeout(() => $("#aNom")?.focus(), 80);
+  setTimeout(() => {
+    const sel = $("#aPick"); if (!sel) return;
+    sel.onchange = () => { const nuevo = !sel.value; $("#aNuevo").style.display = nuevo ? "" : "none"; if (nuevo) $("#aNom").focus(); };
+    $("#aNom")?.focus();
+  }, 80);
 }
 
 // ── La semana de un barista ──
