@@ -226,7 +226,7 @@ function htmlFila(b, d) {
   return `<div class="mrow${S.filtro !== "todas" && c?.t === "w" && c.sede !== S.filtro ? " fuera" : ""}">
     <button type="button" class="av" data-sem="${esc(b.id)}" style="--c:${esc(colorDe(b))}" aria-label="Ver la semana de ${esc(b.nombre)}">${esc(iniciales(b.nombre))}</button>
     <button type="button" class="mdia" data-b="${esc(b.id)}" data-d="${d}" aria-label="Editar ${esc(b.nombre)}, ${DIAS_L[d]}">
-      <span class="mn"><b>${esc(b.nombre)}${rolHTML(b)}</b><small class="${est}"><span class="mb"><u style="width:${Math.min(100, h.h / L * 100)}%"></u></span>${fmtHoras(h.h)} de ${L} h</small></span>${der}
+      <span class="mn"><b><span class="nn">${esc(b.nombre)}</span>${rolHTML(b)}</b><small class="${est}"><span class="mb"><u style="width:${Math.min(100, h.h / L * 100)}%"></u></span>${fmtHoras(h.h)} de ${L} h</small></span>${der}
       ${c?.t === "w" ? lineaTiempo(c) : ""}</button></div>`;
 }
 function pintarMovil() {
@@ -247,7 +247,7 @@ function pintarTabla() {
     <colgroup><col class="c-b">${SEMANA.map(() => `<col class="c-h"><col class="c-h">`).join("")}<col class="c-x"></colgroup>
     <thead><tr><th rowspan="2" class="st st2">Barista</th>${SEMANA.map(i => { const f = fechaDe(i); return `<th colspan="2" class="dcab${claveDe(f) === hoy ? " hoy" : ""}">${DIAS_L[i]}<small>${fCorta(f)}</small></th>`; }).join("")}<th rowspan="2" class="hcab">Horas</th></tr>
     <tr class="es">${SEMANA.map(() => `<th>Entrada</th><th>Salida</th>`).join("")}</tr></thead>
-    <tbody>${gs.map(g => `<tr class="gcab" style="--c:${esc(g.color || "#D6C29C")}"><th colspan="16"><div><b>${esc(g.nombre)}</b><span>${g.bars.length} barista${g.bars.length === 1 ? "" : "s"}</span>${liderHTML(g)}<button type="button" class="link chico" data-addb="${esc(g.id)}">+ Barista</button></div></th></tr>` + g.bars.map((b, j) => `<tr data-fila="${esc(b.id)}" style="--c:${esc(g.color || "#D6C29C")}"><th class="st st2 nom"><button type="button" class="nomb" data-sem="${esc(b.id)}"><i class="av" style="--c:${esc(colorDe(b))}">${esc(iniciales(b.nombre))}</i><span>${esc(b.nombre)}${rolHTML(b)}</span></button></th>${SEMANA.map(i => htmlDia(b, i)).join("")}${htmlHoras(b)}</tr>`).join("")).join("")}</tbody></table></div>`;
+    <tbody>${gs.map(g => `<tr class="gcab" style="--c:${esc(g.color || "#D6C29C")}"><th colspan="16"><div><b>${esc(g.nombre)}</b><span>${g.bars.length} barista${g.bars.length === 1 ? "" : "s"}</span>${liderHTML(g)}<button type="button" class="link chico" data-addb="${esc(g.id)}">+ Barista</button></div></th></tr>` + g.bars.map((b, j) => `<tr data-fila="${esc(b.id)}" style="--c:${esc(g.color || "#D6C29C")}"><th class="st st2 nom"><button type="button" class="nomb" data-sem="${esc(b.id)}"><i class="av" style="--c:${esc(colorDe(b))}">${esc(iniciales(b.nombre))}</i><span><span class="nn">${esc(b.nombre)}</span>${rolHTML(b)}</span></button></th>${SEMANA.map(i => htmlDia(b, i)).join("")}${htmlHoras(b)}</tr>`).join("")).join("")}</tbody></table></div>`;
   const w = $("#tablaWrap");
   if (sc != null) w.scrollLeft = sc;
   else if (!pintarTabla.hecho) { pintarTabla.hecho = true; const i = new Date().getDay(), th = $$(".dcab", w)[i]; if (th && S.key === claveDe(domingoDe(new Date())) && w.scrollWidth > w.clientWidth + 20) w.scrollLeft = Math.max(0, th.offsetLeft - 210); }
