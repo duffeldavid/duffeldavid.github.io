@@ -586,8 +586,8 @@ async function dibujarImagen(fs) {
       const ini = b.nombre.split(" ").filter(Boolean).slice(0, 2).map(p => p[0]).join("").toUpperCase();
       c.fillStyle = mezcla(col, CREMA, .6); c.beginPath(); c.arc(pad + 56, cy, 26, 0, 7); c.fill();
       c.fillStyle = VINO; c.textAlign = "center"; c.font = `900 19px ${LATO}`; c.fillText(ini, pad + 56, cy + 7);
-      c.textAlign = "left"; c.fillStyle = VINO; ajustar(c, b.nombre, bW - 170, 26, 900); c.fillText(b.nombre, pad + 96, cy + 9);
-      if (b.rol === "lider") { const nw = c.measureText(b.nombre).width; c.font = `800 15px ${LATO}`; const lt = "Líder", lw = c.measureText(lt).width, lx = pad + 96 + nw + 12; vidrio(c, lx, cy - 13, lw + 22, 26, 13); c.fillStyle = "#FFFFFF"; c.fillText(lt, lx + 11, cy + 5); }
+      c.textAlign = "left"; c.fillStyle = VINO; c.font = `900 26px ${LATO}`; let nom = b.nombre; while (c.measureText(nom).width > bW - 170 && nom.length > 1) nom = nom.slice(0, -1); if (nom !== b.nombre) nom = nom.trimEnd() + "…"; c.fillText(nom, pad + 96, cy + 9);
+      if (b.rol === "lider") { const nw = c.measureText(nom).width; c.font = `800 15px ${LATO}`; const lt = "Líder", lw = c.measureText(lt).width, lx = pad + 96 + nw + 12; vidrio(c, lx, cy - 13, lw + 22, 26, 13); c.fillStyle = "#FFFFFF"; c.fillText(lt, lx + 11, cy + 5); }
       SEMANA.forEach(i => {
         const cel = celda(b.id, i), x = x0 + colW * 2 * i;
         if (!cel) return;
