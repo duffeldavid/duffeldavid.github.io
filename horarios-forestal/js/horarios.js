@@ -552,7 +552,7 @@ async function dibujarImagen(fs) {
   c.font = `700 24px ${LATO}`; const tw = c.measureText(tienda).width, pw = tw + 48;
   vidrio(c, W - pad - pw, 40, pw, 54, 27);
   c.fillStyle = "#FFFFFF"; c.textAlign = "center"; c.fillText(tienda, W - pad - pw / 2, 75);
-  c.textAlign = "right"; c.font = `italic 400 22px ${LATO}`; c.fillStyle = "rgba(68,3,3,.65)"; c.fillText("Los horarios están sujetos a cambios según las necesidades.", W - pad, 122);
+  c.textAlign = "right"; c.font = `600 22px ${LATO}`; c.fillStyle = "rgba(68,3,3,.9)"; c.fillText("Los horarios están sujetos a cambios según las necesidades.", W - pad, 122);
   c.fillStyle = "rgba(68,3,3,.15)"; c.fillRect(pad, RULE, W - pad * 2, 2);
   // cabecera de la semana
   let y = top;
