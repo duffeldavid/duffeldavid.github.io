@@ -115,6 +115,20 @@ body.bloqueado{overflow:hidden}
 .nomb[draggable=true]{cursor:grab}
 body.arrastrando .nomb{cursor:grabbing}
 .gcab.soltar th{box-shadow:inset 0 0 0 2px var(--vino);background-image:linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,.35))}
+/* ── Nombre en una sola línea y Líder en la esquina superior derecha ── */
+.nomb .nn,.mn b .nn{display:block;flex:1 1 0;width:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:0}
+.nom:has(.rolt){position:relative}
+.nomb span{display:flex;align-items:center;gap:0;width:100%;min-width:0;position:static}
+.nomb .rolt{position:absolute;top:6px;right:8px;align-self:auto;margin:0}
+.nom:has(.rolt) .nomb .nn{padding-right:72px}
+.mn b{display:flex;align-items:center;gap:0;position:relative;min-width:0}
+.mn .rolt{position:absolute;top:0;right:0;align-self:auto;margin:0}
+.mn b:has(.rolt) .nn{padding-right:72px}
+/* ── Ajuste: píldora anclada a la esquina de la celda ── */
+.nomb{position:static}
+.nom:has(.rolt){position:relative}
+.nom:has(.rolt) .nomb .nn{padding-right:50px}
+.mn b:has(.rolt) .nn{padding-right:50px}
 </style>
 </head>
 <body>
