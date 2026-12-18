@@ -621,10 +621,10 @@ async function enviarImagen() {
   const nombre = `Horario Forestal ${rangoTxt(S.key).replace(/[^\p{L}\p{N} -]/gu, "")}${S.envSede !== "todas" ? " " + (sede(S.envSede)?.nombre || "") : ""}.png`.replace(/\s+/g, " ");
   const file = new File([blobImg], nombre, { type: "image/png" });
   if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: "Horario Forestal", text: `Horario Forestal · semana ${rangoTxt(S.key, true)}` }); $("#okImg").textContent = "Listo, enviado."; return; }
+    try { await navigator.share({ files: [file], title: "Horario Forestal", text: `Horario Forestal · semana ${rangoTxt(S.key, true)}` }); $("#okImg").textContent = "Listo, enviada al grupo."; return; }
     catch (e) { if (e?.name === "AbortError") return; }
   }
-  bajar(blobImg, nombre); $("#okImg").textContent = "Imagen descargada. Adjúntala en tu WhatsApp.";
+  bajar(blobImg, nombre); $("#okImg").textContent = "Imagen descargada. Adjúntala en el grupo de WhatsApp.";
 }
 
 // ── Aviso ──

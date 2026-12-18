@@ -68,7 +68,7 @@ h1{margin:0;font-size:clamp(26px,3.2vw,36px);font-weight:900;letter-spacing:-.02
       <button type="button" data-v="enviar" aria-pressed="false">Enviar</button>
     </nav>
     <div class="guarda"><button type="button" class="link" id="btnDescartar" hidden>Descartar</button><button type="button" class="btn guardar" id="btnGuardar" disabled><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg><span>Guardado</span></button></div>
-    <button type="button" class="btn pri" id="dockEnviar" aria-label="Enviar"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 2.5 9 11M17.5 2.5l-5.5 15-3-6.5-6.5-3z"/></svg><span>Enviar</span></button>
+    <button type="button" class="btn pri" id="dockEnviar" aria-label="Enviar al grupo"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 2.5 9 11M17.5 2.5l-5.5 15-3-6.5-6.5-3z"/></svg><span>Enviar al grupo</span></button>
   </div>
 </header>
 
@@ -237,8 +237,8 @@ table.sis{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeri
     <div class="lienzo"><img id="imgHorario" alt="Imagen del horario de la semana"></div>
     <div class="pasos">
       <div class="paso"><h3>Tienda</h3><p>Elige qué horario va en la imagen.</p><div class="pills" id="envSede"></div></div>
-      <div class="paso"><h3>Imagen del horario</h3><p>En el celular se abre el menú de compartir: elige WhatsApp. En el computador se descarga.</p>
-        <button type="button" class="btn pri" id="btnImagen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 2.5 9 11M17.5 2.5l-5.5 15-3-6.5-6.5-3z"/></svg>Compartir imagen</button>
+      <div class="paso"><h3>Imagen para el grupo de baristas</h3><p>En el celular se abre compartir: toca WhatsApp y elige el grupo. En el computador se descarga para adjuntarla.</p>
+        <button type="button" class="btn pri" id="btnImagen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 2.5 9 11M17.5 2.5l-5.5 15-3-6.5-6.5-3z"/></svg>Enviar imagen al grupo</button>
         <p class="ok" id="okImg"></p><p class="ayuda" id="ayudaImg">Si no se abre WhatsApp, mantén presionada la imagen y elige Compartir.</p></div>
       <div class="paso"><h3>Para cargar en el sistema</h3><p>Una fila por turno con entrada, salida y horas.</p>
         <div class="totsis" id="totSis"></div><div class="tsis" id="tablaSis"></div>
