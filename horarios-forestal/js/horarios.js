@@ -526,7 +526,7 @@ async function dibujarImagen(fs) {
   const x0 = pad + bW, xH = W - pad - xW;
   const H = top + HDR + gs.length * bandH + Math.max(1, filas) * filaH + 130;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d");
-  c.fillStyle = CREMA; c.fillRect(0, 0, W, H);
+  c.fillStyle = "#FFFCF0"; c.fillRect(0, 0, W, H);
   logoCanvas(c, pad, 46, 260, VINO);
   c.fillStyle = VINO; c.textBaseline = "alphabetic"; c.textAlign = "left";
   c.font = `900 92px ${LATO}`; c.fillText("Horarios", pad + 300, 150);
