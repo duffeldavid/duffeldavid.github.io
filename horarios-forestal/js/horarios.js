@@ -105,11 +105,11 @@ async function cargarNube() {
     if (r.status === 401) return sinClave();
     if (!r.ok) throw new Error(r.status);
     const j = await r.json(); V = j.v || 0; nube = true;
-    // Un borrador hecho sobre una versión anterior de la nube (p. ej. con datos vacíos) no tapa lo guardado
-    if (pend && baseBorrador !== null && j.v !== baseBorrador) {
+    // Con conexión, lo guardado en la nube manda. Un borrador de este dispositivo (p. ej. con horas en 0) se respalda, no tapa la nube
+    if (pend) {
       try { localStorage.setItem("hf-borrador-anterior", localStorage.getItem(LSB) || ""); localStorage.removeItem(LSB); } catch (e) {}
       pend = false; baseBorrador = null; recuperado = false;
-      aviso("Esta copia de este dispositivo era anterior: se cargó la versión guardada");
+      aviso("Se cargó lo guardado en la nube. Los cambios sin guardar de este dispositivo quedaron respaldados");
     }
     if (!pend) {
       if (j.d?.cfg) local = j.d;
