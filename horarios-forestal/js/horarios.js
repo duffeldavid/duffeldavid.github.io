@@ -61,7 +61,7 @@ function grupos(f = S.filtro) {
 
 // ── Almacén local con guardado explícito ──
 const LS = "hf-local-v2", LSB = "hf-borrador-v2";
-let local = null, pend = false, recuperado = false;
+let local = null, pend = false, recuperado = false, baseV = null, baseBorrador = null;
 const API = (location.hostname === "localhost" || location.hostname === "127.0.0.1")
   ? "http://localhost:8787/api/estado"
   : "https://horarios-forestal.duff-music.workers.dev/api/estado";
@@ -95,21 +95,29 @@ function porDefecto() {
   };
 }
 function cargarLocal() { try { local = JSON.parse(localStorage.getItem(LS) || "null"); } catch (e) { local = null; } if (!local?.cfg) local = porDefecto(); }
-function leerBorrador() { try { const b = JSON.parse(localStorage.getItem(LSB) || "null"); if (b?.cfg && Array.isArray(b.bars)) { local = b; pend = true; recuperado = true; } } catch (e) {} }
+function leerBorrador() { try { const b = JSON.parse(localStorage.getItem(LSB) || "null"); if (b?.cfg && Array.isArray(b.bars)) { baseBorrador = b._base ?? null; delete b._base; local = b; pend = true; recuperado = true; } } catch (e) {} }
 function migrarPlantillas() { if (!S.cfg?.plantillas) return; S.cfg.plantillas = S.cfg.plantillas.filter(p => !/^(media|tarde)$/i.test(p.nombre.trim())).map(p => /^mañana$/i.test(p.nombre.trim()) ? { ...p, nombre: "Apertura" } : p); }
 function enlazar() { S.cfg = local.cfg; S.bars = local.bars; migrarPlantillas(); local.sem[S.key] = local.sem[S.key] || {}; S.sem = local.sem[S.key]; }
-function cambio() { pend = true; try { localStorage.setItem(LSB, JSON.stringify(local)); } catch (e) {} pintarGuardar(); }
+function cambio() { if (!pend) baseV = V; pend = true; try { localStorage.setItem(LSB, JSON.stringify({ ...local, _base: baseV })); } catch (e) {} pintarGuardar(); }
 async function cargarNube() {
   try {
     const r = await fetch(API, { cache: "no-store", headers: cab() });
     if (r.status === 401) return sinClave();
     if (!r.ok) throw new Error(r.status);
     const j = await r.json(); V = j.v || 0; nube = true;
+    // Un borrador hecho sobre una versión anterior de la nube (p. ej. con datos vacíos) no tapa lo guardado
+    if (pend && baseBorrador !== null && j.v !== baseBorrador) {
+      try { localStorage.setItem("hf-borrador-anterior", localStorage.getItem(LSB) || ""); localStorage.removeItem(LSB); } catch (e) {}
+      pend = false; baseBorrador = null; recuperado = false;
+      aviso("Esta copia de este dispositivo era anterior: se cargó la versión guardada");
+    }
     if (!pend) {
       if (j.d?.cfg) local = j.d;
       else { local = porDefecto(); cambio(); guardarFirme(); }
+      // La copia de este dispositivo sigue a la nube: si luego no hay conexión, muestra lo último guardado
+      try { localStorage.setItem(LS, JSON.stringify(local)); } catch (e) {}
     }
-  } catch (e) { nube = false; }
+  } catch (e) { nube = false; aviso("Sin conexión con la nube: se muestra la última copia de este dispositivo"); }
   enlazar(); pintarEquipo(); pintar(); pintarGuardar();
 }
 async function guardarFirme() {
