@@ -1,6 +1,6 @@
 // Horarios Forestal — estructura de la plantilla de tiendas (domingo a sábado, tienda → barista, entrada / salida),
 // con conteo de horas, guardado explícito y envío al grupo. Todo se guarda en el navegador de quien la usa.
-// Celda: {t:"desc"} | {t:"w", sede, tramos:[{ini,fin},{ini,fin}?], nota?}
+// Celda: {t:"desc"} | {t:"vac"} | {t:"w", sede, tramos:[{ini,fin},{ini,fin}?], nota?}
 {
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -48,7 +48,7 @@ const barista = id => S.bars.find(b => b.id === id);
 const celda = (bid, d) => S.sem[bid]?.dias?.[d] || null;
 const limite = () => Number(S.cfg?.limite) || 42;
 const ordenados = () => [...S.bars].sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0) || String(a.nombre).localeCompare(b.nombre));
-function horasDe(bid) { let h = 0, d = 0, desc = 0; for (const i of SEMANA) { const c = celda(bid, i); if (c?.t === "w") { h += horasCelda(c); d++; } else if (c?.t === "desc") desc++; } return { h, d, desc }; }
+function horasDe(bid) { let h = 0, d = 0, desc = 0; for (const i of SEMANA) { const c = celda(bid, i); if (c?.t === "w") { h += horasCelda(c); d++; } else if (c?.t === "desc" || c?.t === "vac") desc++; } return { h, d, desc }; }
 
 // Grupos como en la plantilla: cada tienda con sus baristas y al final los rotantes
 function grupos(f = S.filtro) {
@@ -221,7 +221,7 @@ function pintarFiltro() {
 function htmlDia(b, d) {
   const c = celda(b.id, d), lbl = `${esc(b.nombre)}, ${DIAS_L[d]}`;
   if (!c) return `<td colspan="2" class="dia"><div class="vac"><button type="button" class="bloque vacio" data-b="${esc(b.id)}" data-d="${d}" aria-label="${lbl}: poner horario"><span>+ Horario</span></button><button type="button" class="qdesc" data-qd="${esc(b.id)}" data-d="${d}" aria-label="${lbl}: descanso">Descanso</button></div></td>`;
-  if (c.t === "desc") return `<td colspan="2" class="dia"><button type="button" class="bloque desc" data-b="${esc(b.id)}" data-d="${d}" aria-label="${lbl}: descanso"><span>Descanso</span></button></td>`;
+  if (c.t === "desc" || c.t === "vac") { const ta = c.t === "vac" ? "Vacaciones" : "Descanso"; return `<td colspan="2" class="dia"><button type="button" class="bloque desc" data-b="${esc(b.id)}" data-d="${d}" aria-label="${lbl}: ${ta.toLowerCase()}"><span>${ta}</span></button></td>`; }
   const s = sede(c.sede), otra = c.sede && c.sede !== b.grupo;
   const fuera = S.filtro !== "todas" && c.sede !== S.filtro;
   const tr = c.tramos || [];
@@ -237,7 +237,7 @@ function htmlFila(b, d) {
   const c = celda(b.id, d), h = horasDe(b.id), L = limite(), est = h.h > L + .05 ? "pasa" : Math.abs(h.h - L) < .05 ? "ok" : "";
   let der;
   if (!c) der = `<span class="qacc"><span class="masm">+ Horario</span><span class="qdesc" data-qd="${esc(b.id)}" data-d="${d}" role="button">Descanso</span></span>`;
-  else if (c.t === "desc") der = `<span class="descm">Descanso</span>`;
+  else if (c.t === "desc" || c.t === "vac") der = `<span class="descm">${c.t === "vac" ? "Vacaciones" : "Descanso"}</span>`;
   else { const s = sede(c.sede); der = `<span class="tr" style="--c:${esc(s?.color || "#D6C29C")}">${c.tramos.map(t => `<b>${hh(t.ini)} – ${hh(t.fin)}</b>`).join("")}${c.sede !== b.grupo && s ? `<small>en ${esc(s.nombre)}</small>` : ""}</span>`; }
   return `<div class="mrow${S.filtro !== "todas" && c?.t === "w" && c.sede !== S.filtro ? " fuera" : ""}">
     <button type="button" class="av" data-sem="${esc(b.id)}" style="--c:${esc(colorDe(b))}" aria-label="Ver la semana de ${esc(b.nombre)}">${esc(iniciales(b.nombre))}</button>
@@ -287,7 +287,7 @@ function abrirDia(bid, d) {
   const aplicar = c => {
     if (c?.t === "w" && st.nota) c.nota = st.nota;
     const dias = [...st.dias].sort(); cerrar();
-    asignarVarias(dias.map(i => [bid, i, c]), `${c?.t === "desc" ? "Descanso" : "Horario"} de ${b.nombre.split(" ")[0]} ${dias.length > 1 ? `listo para ${dias.length} días` : `listo para el ${DIAS_L[d].toLowerCase()}`}`);
+    asignarVarias(dias.map(i => [bid, i, c]), `${c?.t === "desc" ? "Descanso" : c?.t === "vac" ? "Vacaciones" : "Horario"} de ${b.nombre.split(" ")[0]} ${dias.length > 1 ? `listo para ${dias.length} días` : `listo para el ${DIAS_L[d].toLowerCase()}`}`);
   };
   const s0 = () => sede(st.sede);
   const dibujar = () => {
@@ -307,6 +307,7 @@ function abrirDia(bid, d) {
           <div class="pie" style="margin-top:12px"><button type="button" class="btn" data-acc="volver">Volver</button><button type="button" class="btn pri" data-acc="ok">Guardar</button></div></div>`
       : `<span class="lbl2">Horario</span><div class="fichas">${habit ? `<button type="button" class="ficha" data-p="__habit" style="--c:${esc(s0()?.color || "#D6C29C")}"><b>Su turno</b>${habit.map(t => `<span>${hh(t.ini)} – ${hh(t.fin)}</span>`).join("")}</button>` : ""}${plantillas().map(p => `<button type="button" class="ficha${actual(p) ? " act" : ""}" data-p="${esc(p.id)}" style="--c:${esc(s0()?.color || "#D6C29C")}"><b>${esc(p.nombre)}</b>${p.tramos.map(t => `<span>${hh(t.ini)} – ${hh(t.fin)}</span>`).join("")}</button>`).join("")}
           <button type="button" class="ficha descf${c0?.t === "desc" ? " act" : ""}" data-acc="desc"><b>Descanso</b><span>Día libre</span></button>
+          <button type="button" class="ficha vacf${c0?.t === "vac" ? " act" : ""}" data-acc="vac"><b>Vacaciones</b><span>Días fuera</span></button>
           <button type="button" class="ficha otrof" data-acc="otro"><b>Otro horario</b><span>Escribir horas</span></button></div>`}
 
       ${c0 && !st.otro ? `<button type="button" class="link chico" data-acc="vaciar">Dejar libre este día</button>` : ""}
@@ -326,6 +327,7 @@ function abrirDia(bid, d) {
       if (a === "todos") { st.dias = st.dias.size === 7 ? new Set([d]) : new Set(SEMANA); return dibujar(); }
       if (a === "tienda") { st.verTienda = true; return dibujar(); }
       if (a === "desc") return aplicar({ t: "desc" });
+      if (a === "vac") return aplicar({ t: "vac" });
       if (a === "otro") { st.otro = true; dibujar(); return MOVIL.matches || $("#hoja [data-ti='0.ini']")?.focus(); }
       if (a === "volver") { st.otro = false; return dibujar(); }
       if (a === "t2") { st.tramos.push({ ini: "", fin: "" }); return dibujar(); }
@@ -391,14 +393,14 @@ function abrirAlta(gid) {
 
 // ── La semana de un barista ──
 function textoBarista(b) {
-  return `*Tu horario Forestal · ${b.nombre}*\nSemana ${rangoTxt(S.key, true)}\n` + SEMANA.map(i => { const c = celda(b.id, i), f = fechaDe(i); return `\n*${DIAS_L[i]} ${f.getDate()}:* ${!c ? "sin asignar" : c.t === "desc" ? "Descanso" : `${c.tramos.map(t => `${hh(t.ini)}–${hh(t.fin)}`).join(" y ")} · ${sede(c.sede)?.nombre || ""}`}`; }).join("") + `\n\nTotal: ${fmtHoras(horasDe(b.id).h)} h`;
+  return `*Tu horario Forestal · ${b.nombre}*\nSemana ${rangoTxt(S.key, true)}\n` + SEMANA.map(i => { const c = celda(b.id, i), f = fechaDe(i); return `\n*${DIAS_L[i]} ${f.getDate()}:* ${!c ? "sin asignar" : c.t === "desc" ? "Descanso" : c.t === "vac" ? "Vacaciones" : `${c.tramos.map(t => `${hh(t.ini)}–${hh(t.fin)}`).join(" y ")} · ${sede(c.sede)?.nombre || ""}`}`; }).join("") + `\n\nTotal: ${fmtHoras(horasDe(b.id).h)} h`;
 }
 function abrirSemana(bid) {
   const b = barista(bid), h = horasDe(bid), L = limite(), pct = Math.min(1, h.h / L), est = h.h > L + .05 ? "pasa" : Math.abs(h.h - L) < .05 ? "ok" : "";
   const R0 = 26, C = 2 * Math.PI * R0;
   abrir(`<div class="semcab" style="--c:${esc(colorDe(b))}"><span class="av grande">${esc(iniciales(b.nombre))}</span><div><h2 id="hojaTit">${esc(b.nombre)}</h2><p class="sub" style="margin:0">${sede(b.grupo)?.nombre || "Rotante"}, semana del ${rangoTxt(S.key)}</p></div>
       <svg class="anillo ${est}" viewBox="0 0 64 64"><circle cx="32" cy="32" r="${R0}"/><circle cx="32" cy="32" r="${R0}" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - pct)}"/><text x="32" y="31">${fmtHoras(h.h)}</text><text x="32" y="44" class="t2">de ${L} h</text></svg></div>
-    <div class="semlista">${SEMANA.map(i => { const c = celda(bid, i), f = fechaDe(i), s = sede(c?.sede); return `<button type="button" class="semd" data-b="${esc(bid)}" data-d="${i}" style="--c:${esc(s?.color || "#D6C29C")}"><span class="sd"><small>${DIAS[i]}</small><b>${f.getDate()}</b></span><span class="sx">${!c ? `<em>Sin asignar</em>` : c.t === "desc" ? `<span class="descm">Descanso</span>` : `<b>${c.tramos.map(t => `${hh(t.ini)} – ${hh(t.fin)}`).join("<br>")}</b><small><i></i>${esc(s?.nombre || "")}, ${fmtHoras(horasCelda(c))} h</small>`}</span>${c?.t === "w" ? lineaTiempo(c) : ""}</button>`; }).join("")}</div>
+    <div class="semlista">${SEMANA.map(i => { const c = celda(bid, i), f = fechaDe(i), s = sede(c?.sede); return `<button type="button" class="semd" data-b="${esc(bid)}" data-d="${i}" style="--c:${esc(s?.color || "#D6C29C")}"><span class="sd"><small>${DIAS[i]}</small><b>${f.getDate()}</b></span><span class="sx">${!c ? `<em>Sin asignar</em>` : (c.t === "desc" || c.t === "vac") ? `<span class="descm">${c.t === "vac" ? "Vacaciones" : "Descanso"}</span>` : `<b>${c.tramos.map(t => `${hh(t.ini)} – ${hh(t.fin)}`).join("<br>")}</b><small><i></i>${esc(s?.nombre || "")}, ${fmtHoras(horasCelda(c))} h</small>`}</span>${c?.t === "w" ? lineaTiempo(c) : ""}</button>`; }).join("")}</div>
     <div class="masop" style="margin-top:14px"><span class="lbl2">Datos del barista</span>
       <input class="campo" id="eNom" value="${esc(b.nombre)}" aria-label="Nombre">
       <select class="campo" id="eGrp" aria-label="Tienda">${opcionesGrupo(b.grupo)}</select>
@@ -646,7 +648,7 @@ async function dibujarImagen(fs) {
       SEMANA.forEach(i => {
         const cel = celda(b.id, i), x = x0 + colW * 2 * i;
         if (!cel) return;
-        if (cel.t === "desc") { c.fillStyle = "rgba(68,3,3,.14)"; rr(c, x + 4, yy + 6, colW * 2 - 8, filaH - 12, 12); c.fill(); c.fillStyle = "rgba(68,3,3,.75)"; c.textAlign = "center"; c.font = `900 22px ${LATO}`; c.fillText("DESCANSO", x + colW, cy + 8); return; }
+        if (cel.t === "desc" || cel.t === "vac") { c.fillStyle = "rgba(68,3,3,.14)"; rr(c, x + 4, yy + 6, colW * 2 - 8, filaH - 12, 12); c.fill(); c.fillStyle = "rgba(68,3,3,.75)"; c.textAlign = "center"; c.font = `900 22px ${LATO}`; c.fillText(cel.t === "vac" ? "VACACIONES" : "DESCANSO", x + colW, cy + 8); return; }
         const fuera = fs !== "todas" && cel.sede !== fs, s = sede(cel.sede);
         c.globalAlpha = fuera ? .35 : 1;
         c.fillStyle = mezcla(s?.color || "#D6C29C", CREMA, .55); rr(c, x + 4, yy + 6, colW * 2 - 8, filaH - 12, 12); c.fill();
@@ -672,10 +674,10 @@ function textoWA(fs) {
   let out = `*Horarios Forestal${fs !== "todas" ? " · " + (sede(fs)?.nombre || "") : ""}*\nSemana ${rangoTxt(S.key, true)}\n_Los horarios están sujetos a cambios según las necesidades._\n`;
   const bs = grupos(fs).flatMap(g => g.bars);
   SEMANA.forEach(i => {
-    const f = fechaDe(i), lin = [], desc = [];
-    bs.forEach(b => { const c = celda(b.id, i); if (!c) return; if (c.t === "desc") return desc.push(b.nombre.split(" ")[0]); if (fs !== "todas" && c.sede !== fs) return; lin.push(`${b.nombre} · ${c.tramos.map(t => `${hh(t.ini)}–${hh(t.fin)}`).join(" y ")}${fs === "todas" && c.sede !== b.grupo ? ` (${sede(c.sede)?.nombre || ""})` : ""}${c.nota ? ` · ${c.nota}` : ""}`); });
-    if (!lin.length && !desc.length) return;
-    out += `\n*${DIAS_L[i]} ${f.getDate()}*\n${lin.join("\n")}${desc.length ? `${lin.length ? "\n" : ""}_Descanso: ${desc.join(", ")}_` : ""}\n`;
+    const f = fechaDe(i), lin = [], desc = [], vac = [];
+    bs.forEach(b => { const c = celda(b.id, i); if (!c) return; if (c.t === "desc") return desc.push(b.nombre.split(" ")[0]); if (c.t === "vac") return vac.push(b.nombre.split(" ")[0]); if (fs !== "todas" && c.sede !== fs) return; lin.push(`${b.nombre} · ${c.tramos.map(t => `${hh(t.ini)}–${hh(t.fin)}`).join(" y ")}${fs === "todas" && c.sede !== b.grupo ? ` (${sede(c.sede)?.nombre || ""})` : ""}${c.nota ? ` · ${c.nota}` : ""}`); });
+    if (!lin.length && !desc.length && !vac.length) return;
+    out += `\n*${DIAS_L[i]} ${f.getDate()}*\n${lin.join("\n")}${desc.length ? `${lin.length ? "\n" : ""}_Descanso: ${desc.join(", ")}_` : ""}${vac.length ? `${lin.length || desc.length ? "\n" : ""}_Vacaciones: ${vac.join(", ")}_` : ""}\n`;
   });
   return out.trim();
 }
@@ -685,7 +687,7 @@ function filasSistema(fs) {
   grupos(fs).forEach(g => g.bars.forEach(b => SEMANA.forEach(i => {
     const c = celda(b.id, i), f = fCorta(fechaDe(i));
     if (!c) return;
-    if (c.t === "desc") return out.push([g.id === ROT ? "Rotante" : g.nombre, b.nombre, f, DIAS_L[i], "Descanso", "", ""]);
+    if (c.t === "desc") return out.push([g.id === ROT ? "Rotante" : g.nombre, b.nombre, f, DIAS_L[i], c.t === "vac" ? "Vacaciones" : "Descanso", "", ""]);
     if (fs !== "todas" && c.sede !== fs) return;
     c.tramos.forEach(t => out.push([sede(c.sede)?.nombre || "", b.nombre, f, DIAS_L[i], hh(t.ini), hh(t.fin), fmtHoras(duracion(t.ini, t.fin))]));
   })));
