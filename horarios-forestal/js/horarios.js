@@ -279,7 +279,7 @@ function confirmar(tit, txt, si, cb) {
   });
 }
 function abrirDia(bid, d) {
-  const b = barista(bid), c0 = celda(bid, d), f = fechaDe(d), rot = !sede(b.grupo);
+  const b = barista(bid), c0 = celda(bid, d), f = fechaDe(d), rot = !sede(b.grupo), habit = turnoHabitual(bid);
   const st = { dias: new Set([d]), sede: c0?.t === "w" ? c0.sede : sedePara(b, d), otro: false, verTienda: rot, mas: false,
     tramos: structuredClone(c0?.t === "w" && c0.tramos?.length ? c0.tramos : [{ ini: "", fin: "" }]), nota: c0?.nota || "" };
   const actual = p => c0?.t === "w" && JSON.stringify(c0.tramos) === JSON.stringify(p.tramos);
@@ -305,7 +305,7 @@ function abrirDia(bid, d) {
           ${st.tramos.length < 2 ? `<button type="button" class="link chico" data-acc="t2">+ Partir el turno</button>` : ""}
           <p class="total" id="hTotal">${fmtHoras(st.tramos.reduce((n, t) => n + duracion(t.ini, t.fin), 0))} h</p>
           <div class="pie" style="margin-top:12px"><button type="button" class="btn" data-acc="volver">Volver</button><button type="button" class="btn pri" data-acc="ok">Guardar</button></div></div>`
-      : `<span class="lbl2">Horario</span><div class="fichas">${plantillas().map(p => `<button type="button" class="ficha${actual(p) ? " act" : ""}" data-p="${esc(p.id)}" style="--c:${esc(s0()?.color || "#D6C29C")}"><b>${esc(p.nombre)}</b>${p.tramos.map(t => `<span>${hh(t.ini)} – ${hh(t.fin)}</span>`).join("")}</button>`).join("")}
+      : `<span class="lbl2">Horario</span><div class="fichas">${habit ? `<button type="button" class="ficha" data-p="__habit" style="--c:${esc(s0()?.color || "#D6C29C")}"><b>Su turno</b>${habit.map(t => `<span>${hh(t.ini)} – ${hh(t.fin)}</span>`).join("")}</button>` : ""}${plantillas().map(p => `<button type="button" class="ficha${actual(p) ? " act" : ""}" data-p="${esc(p.id)}" style="--c:${esc(s0()?.color || "#D6C29C")}"><b>${esc(p.nombre)}</b>${p.tramos.map(t => `<span>${hh(t.ini)} – ${hh(t.fin)}</span>`).join("")}</button>`).join("")}
           <button type="button" class="ficha descf${c0?.t === "desc" ? " act" : ""}" data-acc="desc"><b>Descanso</b><span>Día libre</span></button>
           <button type="button" class="ficha otrof" data-acc="otro"><b>Otro horario</b><span>Escribir horas</span></button></div>`}
 
@@ -319,7 +319,7 @@ function abrirDia(bid, d) {
       leer();
       if (q.dataset.c) { const i = Number(q.dataset.c); if (i === d) return; st.dias.has(i) ? st.dias.delete(i) : st.dias.add(i); return dibujar(); }
       if (q.dataset.s) { st.sede = q.dataset.s; st.verTienda = rot; return dibujar(); }
-      if (q.dataset.p) { const p = plantillas().find(x => x.id === q.dataset.p); st.tramos = structuredClone(p.tramos); st.otro = true; dibujar(); return MOVIL.matches || $("#hoja [data-ti='0.ini']")?.focus(); }
+      if (q.dataset.p) { const p = q.dataset.p === "__habit" ? { tramos: habit } : plantillas().find(x => x.id === q.dataset.p); st.tramos = structuredClone(p.tramos); st.otro = true; dibujar(); return MOVIL.matches || $("#hoja [data-ti='0.ini']")?.focus(); }
       if (q.dataset.mv) { const d1 = Number(q.dataset.mv); cerrar(); return asignarVarias([[bid, d, celda(bid, d1)], [bid, d1, celda(bid, d)]], `${DIAS_L[d]} pasó al ${DIAS_L[d1].toLowerCase()}`); }
       const a = q.dataset.acc;
       if (a === "cerrar") return cerrar();
@@ -503,6 +503,16 @@ $("#vista").addEventListener("touchend", e => {
 }, { passive: true });
 MOVIL.addEventListener?.("change", () => pintar());
 
+// Turno habitual: el horario que más veces tuvo este barista en las semanas guardadas
+function turnoHabitual(bid) {
+  const cuenta = new Map();
+  Object.values(local.sem || {}).forEach(sem => Object.values(sem?.[bid]?.dias || {}).forEach(c => {
+    if (c?.t === "w" && c.tramos?.length) { const k = JSON.stringify(c.tramos.map(t => ({ ini: t.ini, fin: t.fin }))); cuenta.set(k, (cuenta.get(k) || 0) + 1); }
+  }));
+  if (!cuenta.size) return null;
+  return JSON.parse([...cuenta.entries()].sort((a, b) => b[1] - a[1])[0][0]);
+}
+
 // ── Semana: copiar / vaciar ──
 function copiarAnterior() {
   const prev = local.sem[claveDe(masDias(deClave(S.key), -7))];
@@ -573,13 +583,13 @@ async function dibujarImagen(fs) {
   await cargarFuentes();
   const LH = ((LOGO()?.vb?.[3] / LOGO()?.vb?.[2]) || 0.4) * 180;
   const gs = grupos(fs), filas = gs.reduce((n, g) => n + g.bars.length, 0);
-  const W = 2000, pad = 50, bW = 330, xW = 150, colW = (W - pad * 2 - bW - xW) / 14, filaH = 88, bandH = 84, top = Math.round(352 + LH), HDR = 112;
-  const x0 = pad + bW, xH = W - pad - xW;
+  const W = 2000, pad = 50, bW = 330, colW = (W - pad * 2 - bW) / 14, filaH = 88, bandH = 84, HDR = 112;
+  const TB = 40 + LH + 140, SB = TB + 50, RULE = SB + 36, top = RULE + 40;
+  const x0 = pad + bW;
   const H = top + HDR + gs.length * bandH + Math.max(1, filas) * filaH + 130;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d");
   c.fillStyle = "#FFFEF8"; c.fillRect(0, 0, W, H);
   logoCanvas(c, pad, 40, 180, VINO);
-  const TB = 40 + LH + 196, SB = TB + 50, RULE = SB + 36;
   c.textBaseline = "alphabetic";
   c.textAlign = "left"; c.fillStyle = VINO; c.font = `900 110px ${LATO}`; c.fillText("Horarios", pad - 4, TB);
   c.font = `700 30px ${LATO}`; c.fillStyle = "rgba(68,3,3,.78)"; c.fillText(("Semana " + rangoTxt(S.key, true)).toUpperCase(), pad, SB);
@@ -593,7 +603,6 @@ async function dibujarImagen(fs) {
   let y = top;
   c.fillStyle = "rgba(255,255,255,.55)"; rr(c, pad, y, W - pad * 2, HDR, 18); c.fill();
   c.fillStyle = VINO; c.textAlign = "left"; c.font = `900 26px ${LATO}`; c.fillText("Barista", pad + 28, y + 64);
-  c.textAlign = "center"; c.fillText("Horas", xH + xW / 2, y + 64);
   SEMANA.forEach(i => {
     const f = fechaDe(i), cx = x0 + colW * (2 * i + 1);
     c.fillStyle = VINO; c.font = `900 24px ${LATO}`; c.fillText(DIAS_L[i].toUpperCase(), cx, y + 40);
@@ -648,12 +657,6 @@ async function dibujarImagen(fs) {
         if (b.grupo !== cel.sede && s) { c.font = `900 12px ${LATO}`; c.fillStyle = "rgba(68,3,3,.6)"; c.textAlign = "right"; c.fillText(s.corto, x + colW * 2 - 10, yy + 18); }
         c.globalAlpha = 1;
       });
-      const h = horasDe(b.id).h, L = limite(), estado = h > L + .05 ? "#B33A23" : Math.abs(h - L) < .05 ? "#2F6B2B" : VINO;
-      c.textAlign = "center"; c.fillStyle = estado;
-      c.font = `900 24px ${LATO}`; c.fillText(fmtHoras(h), xH + xW / 2, cy - 2);
-      c.font = `400 15px ${LATO}`; c.fillStyle = "rgba(68,3,3,.6)"; c.fillText(`de ${L} h`, xH + xW / 2, cy + 16);
-      c.fillStyle = "rgba(68,3,3,.1)"; rr(c, xH + 26, yy + filaH - 12, xW - 52, 6, 3); c.fill();
-      c.fillStyle = estado; rr(c, xH + 26, yy + filaH - 12, (xW - 52) * Math.min(1, h / L), 6, 3); c.fill();
       c.fillStyle = "rgba(68,3,3,.1)"; c.fillRect(pad, yy + filaH - 1, W - pad * 2, 1);
     });
     y += gh;
