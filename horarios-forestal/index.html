@@ -374,27 +374,43 @@ table.sis{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeri
   .vacf label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink2);font-weight:700;min-width:0}
   .vacf .full{grid-column:1/-1}
   .vacf .full.btn{justify-self:start}
-  .vrow{display:grid;grid-template-columns:40px minmax(0,1fr) auto 36px;gap:12px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
-  .vrow:first-child{border-top:0}
-  .vrow.hecha{opacity:.55}
-  .vrow .av{width:40px;height:40px}
-  .vtxt{min-width:0}
-  .vtxt b{display:block;font-size:16px}
-  .vtxt small{display:block;color:var(--ink2);font-size:13px;margin-top:2px;line-height:1.4}
-  .vtxt em{display:block;font-style:normal;font-size:13px;color:var(--ink3);margin-top:2px}
-  .vest{font-size:12px;font-weight:800;padding:6px 11px;border-radius:999px;background:rgba(110,80,52,.12);color:var(--vino);white-space:nowrap}
+  .vdash{margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
+  .vkpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .vkpi div{background:rgba(255,255,255,.55);border-radius:14px;padding:12px 14px;min-width:0}
+  .vkpi b{display:block;font-size:26px;line-height:1;color:var(--vino);font-variant-numeric:tabular-nums}
+  .vkpi small{display:block;margin-top:6px;font-size:12px;color:var(--ink2);font-weight:700;line-height:1.3}
+  .vcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+  .vcard{background:rgba(255,255,255,.6);border-radius:16px;padding:14px;min-width:0;box-shadow:inset 4px 0 0 var(--c,#D6C29C)}
+  .vcard>header{display:flex;align-items:center;gap:12px}
+  .vcard .av{width:40px;height:40px;flex:none}
+  .vnom{min-width:0;flex:1}
+  .vnom b{display:block;font-size:16px}
+  .vnom small{display:block;color:var(--ink2);font-size:13px}
+  .vtot{text-align:right;flex:none}
+  .vtot b{display:block;font-size:22px;line-height:1;color:var(--vino);font-variant-numeric:tabular-nums}
+  .vtot small{display:block;font-size:12px;color:var(--ink2);font-weight:700;margin-top:4px}
+  .vper{list-style:none;margin:12px 0 0;padding:0}
+  .vper li{display:grid;grid-template-columns:minmax(0,1fr) auto 32px;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+  .vper li.hecha{opacity:.55}
+  .vper b{display:block;font-size:14px}
+  .vper small{display:block;color:var(--ink2);font-size:12.5px;margin-top:2px;line-height:1.4}
+  .vest{font-size:12px;font-weight:800;padding:5px 10px;border-radius:999px;background:rgba(110,80,52,.12);color:var(--vino);white-space:nowrap}
   .vest.ahora{background:var(--vino);color:#FFF8DC}
+  .vnota{margin:14px 0 0;font-size:12.5px;color:var(--ink3);line-height:1.5}
+  @media (max-width:760px){
+    .vkpi{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .vcards{grid-template-columns:minmax(0,1fr)}
+  }
   @media (max-width:640px){
     .vacf{grid-template-columns:minmax(0,1fr)}
     .vacf .full.btn{justify-self:stretch}
-    .vrow{grid-template-columns:36px minmax(0,1fr) 32px;gap:10px}
-    .vrow .av{width:36px;height:36px}
-    .vrow .vest{grid-column:2;justify-self:start}
+    .vper li{grid-template-columns:minmax(0,1fr) 32px}
+    .vper li .vest{grid-column:1;justify-self:start}
   }
   </style>
   <h1>Vacaciones</h1><p class="sub">Registra cuándo sale cada barista de vacaciones. Recuerda tocar «Guardar cambios».</p>
   <div class="grid-eq">
-    <div class="tarjeta vidrio" style="grid-column:1/-1"><h2>Nueva vacación</h2><p>Elige al barista y las fechas de salida y de regreso.</p>
+    <div class="tarjeta vidrio" style="grid-column:1/-1"><h2>Agregar vacaciones</h2><p>Elige al barista y las fechas de salida y de regreso. Abajo ves el conteo de cada persona.</p>
       <form id="formVac" class="vacf">
         <label class="full">Barista<select class="campo" id="vacBar" required></select></label>
         <label>Sale de vacaciones<input class="campo" type="date" id="vacIni" required></label>
@@ -402,8 +418,8 @@ table.sis{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeri
         <label class="full">Nota (opcional)<input class="campo" id="vacNota" maxlength="60" placeholder="Ej.: viaje a Cartagena" autocomplete="off"></label>
         <button class="btn pri full" type="submit">Agregar vacaciones</button>
       </form>
-      <p class="ok" id="okVac"></p></div>
-    <div class="tarjeta vidrio" style="grid-column:1/-1"><h2>Registro</h2><p>Ordenado por fecha de salida. Se quitan con la ✕.</p><div id="vacLista"></div></div>
+      <p class="ok" id="okVac"></p>
+      <div class="vdash" id="vacDash"></div></div>
   </div>
 </section>
 <section id="vEnviar" hidden>
@@ -662,6 +678,6 @@ table.sis{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeri
 })();
 </script>
 <script src="js/logo.js"></script>
-<script src="js/horarios.js?v=15"></script>
+<script src="js/horarios.js?v=16"></script>
 </body>
 </html>
