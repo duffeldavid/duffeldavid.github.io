@@ -758,7 +758,17 @@ function estadoVac(v) {
   const dias = Math.round((ini - hoy) / 864e5);
   return { k: "", t: dias === 0 ? "Sale hoy" : dias === 1 ? "Sale mañana" : `Sale en ${dias} días` };
 }
-function pintarVac() {
+let vacFiltro = "todas", vacCerradas = new Set();
+const movReducido = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Cuenta de 0 al valor final con desaceleración (horas con un decimal)
+function contar(el, fin, horas) {
+  const t0 = performance.now(), dur = 1000;
+  const fmt = v => horas ? fmtHoras(Math.round(v * 10) / 10) : Math.round(v).toLocaleString("es-CO");
+  el.textContent = fmt(0);
+  const frame = t => { const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(fin * e); if (p < 1) requestAnimationFrame(frame); };
+  requestAnimationFrame(frame);
+}
+function pintarVac(anim = false) {
   if (!$("#vacBar")) return;
   const sel = $("#vacBar").value, bs = ordenados();
   $("#vacBar").innerHTML = bs.map(b => `<option value="${esc(b.id)}">${esc(b.nombre)} · ${esc(sede(b.grupo)?.nombre || "Rotantes")}</option>`).join("");
@@ -769,18 +779,33 @@ function pintarVac() {
   const orden = [...grupos.keys()].sort((a, b) => pos(a) - pos(b));
   const totDias = regs.reduce((n, v) => n + diasEntre(v.ini, v.fin), 0);
   const totHoras = regs.reduce((n, v) => n + diasEntre(v.ini, v.fin) * horasDiaVac(v.bid), 0);
-  const porVenir = regs.filter(v => estadoVac(v).k === "").length;
-  const kpi = `<div class="vkpi"><div><b>${grupos.size}</b><small>baristas con vacaciones</small></div><div><b>${totDias}</b><small>días de vacaciones</small></div><div><b>${fmtHoras(totHoras)}</b><small>horas de descanso</small></div><div><b>${porVenir}</b><small>salidas por venir</small></div></div>`;
+  const cuenta = { todas: regs.length, prox: 0, ahora: 0, hecha: 0 };
+  regs.forEach(v => { const k = estadoVac(v).k; if (k === "") cuenta.prox++; else cuenta[k]++; });
+  const cumple = v => vacFiltro === "todas" || (vacFiltro === "prox" ? estadoVac(v).k === "" : estadoVac(v).k === vacFiltro);
+  const maxDias = Math.max(1, ...[...grupos.values()].map(l => l.reduce((n, v) => n + diasEntre(v.ini, v.fin), 0)));
+  const chips = [["todas", "Todas"], ["prox", "Por venir"], ["ahora", "De vacaciones"], ["hecha", "Terminadas"]]
+    .map(([k, tx]) => `<button type="button" class="vchip" data-vf="${k}" aria-pressed="${vacFiltro === k}">${tx} <i>${cuenta[k]}</i></button>`).join("");
+  const kpi = `<div class="vkpi"><div><b data-n="${grupos.size}">${grupos.size}</b><small>baristas con vacaciones</small></div><div><b data-n="${totDias}">${totDias}</b><small>días de vacaciones</small></div><div><b data-n="${totHoras.toFixed(1)}" data-h="1">${fmtHoras(totHoras)}</b><small>horas de descanso</small></div><div><b data-n="${cuenta.prox}">${cuenta.prox}</b><small>salidas por venir</small></div></div>`;
+  let i = 0;
   const tarjetas = orden.map(bid => {
-    const lista = grupos.get(bid).sort((a, b) => a.ini.localeCompare(b.ini));
-    const b = barista(bid), nombre = b?.nombre || lista[0].nombre, tienda = b ? (sede(b.grupo)?.nombre || "Rotantes") : (lista[0].tienda || "");
-    const dias = lista.reduce((n, v) => n + diasEntre(v.ini, v.fin), 0), horas = dias * horasDiaVac(bid);
-    return `<article class="vcard" style="--c:${esc(b ? colorDe(b) : "#D6C29C")}"><header><span class="av" style="--c:${esc(b ? colorDe(b) : "#D6C29C")}">${esc(iniciales(nombre))}</span><div class="vnom"><b>${esc(nombre)}</b><small>${esc(tienda)}</small></div><div class="vtot"><b>${dias} ${dias === 1 ? "día" : "días"}</b><small>${fmtHoras(horas)} h</small></div></header>
-      <ol class="vper">${lista.map(v => { const e = estadoVac(v), d = diasEntre(v.ini, v.fin); return `<li class="${e.k === "hecha" ? "hecha" : ""}"><div><b>${largoFecha(v.ini)} → ${largoFecha(v.fin)}</b><small>${d} ${d === 1 ? "día" : "días"} · ${fmtHoras(d * horasDiaVac(bid))} h${v.nota ? ` · ${esc(v.nota)}` : ""}</small></div><span class="vest ${e.k}">${e.t}</span><button type="button" class="x" data-vdel="${esc(v.id)}" aria-label="Quitar vacaciones de ${esc(nombre)}">✕</button></li>`; }).join("")}</ol></article>`;
+    const todas = grupos.get(bid).sort((a, b) => a.ini.localeCompare(b.ini));
+    const lista = todas.filter(cumple);
+    if (!lista.length) return "";
+    const b = barista(bid), nombre = b?.nombre || todas[0].nombre, tienda = b ? (sede(b.grupo)?.nombre || "Rotantes") : (todas[0].tienda || "");
+    const color = b ? colorDe(b) : "#D6C29C";
+    const dias = todas.reduce((n, v) => n + diasEntre(v.ini, v.fin), 0), horas = dias * horasDiaVac(bid), pct = Math.round(dias / maxDias * 100);
+    const cerrada = vacCerradas.has(bid), idx = i++;
+    return `<article class="vcard" style="--c:${esc(color)};--i:${idx}"><button type="button" class="vhead" data-vtog="${esc(bid)}" aria-expanded="${!cerrada}"><span class="av" style="--c:${esc(color)}">${esc(iniciales(nombre))}</span><div class="vnom"><b>${esc(nombre)}</b><small>${esc(tienda)}</small></div><div class="vtot"><b>${dias} ${dias === 1 ? "día" : "días"}</b><small>${fmtHoras(horas)} h</small></div><i class="vchev" aria-hidden="true"></i></button>
+      <div class="vbar" title="${dias} de ${maxDias} días (el que más tiene)"><span style="width:${pct}%"></span></div>
+      <div class="vbody${cerrada ? " cerr" : ""}"><ol class="vper">${lista.map(v => { const e = estadoVac(v), d = diasEntre(v.ini, v.fin); return `<li class="${e.k === "hecha" ? "hecha" : ""}"><div><b>${largoFecha(v.ini)} → ${largoFecha(v.fin)}</b><small>${d} ${d === 1 ? "día" : "días"} · ${fmtHoras(d * horasDiaVac(bid))} h${v.nota ? ` · ${esc(v.nota)}` : ""}</small></div><span class="vest ${e.k}">${e.t}</span><button type="button" class="x" data-vdel="${esc(v.id)}" aria-label="Quitar vacaciones de ${esc(nombre)}">✕</button></li>`; }).join("")}</ol></div></article>`;
   }).join("");
+  const vacio = regs.length && !tarjetas ? `<div class="vacio"><b>Nada en esta vista</b>Cambia el filtro para ver otras vacaciones.</div>` : "";
   $("#vacDash").innerHTML = regs.length
-    ? kpi + `<div class="vcards">${tarjetas}</div><p class="vnota">Horas = días de vacaciones × horas por día. Cada día vale su turno habitual × 6 días laborales ÷ 7; si el barista no tiene turno guardado, se usa el límite semanal de ${limite()} h ÷ 7.</p>`
+    ? `<div class="vchips" role="group" aria-label="Filtrar vacaciones">${chips}</div>` + kpi + `<div class="vcards">${tarjetas}</div>${vacio}<p class="vnota">Horas = días de vacaciones × horas por día. Cada día vale su turno habitual × 6 días laborales ÷ 7; si el barista no tiene turno guardado, se usa el límite semanal de ${limite()} h ÷ 7.</p>`
     : `<div class="vacio"><b>Sin vacaciones registradas</b>Agrega la primera con el formulario de arriba.</div>`;
+  const dash = $("#vacDash"), animar = anim && !movReducido();
+  dash.classList.toggle("go", animar);
+  if (animar) dash.querySelectorAll("[data-n]").forEach(el => contar(el, +el.dataset.n, el.dataset.h === "1"));
 }
 $("#formVac").addEventListener("submit", e => {
   e.preventDefault();
@@ -790,9 +815,19 @@ $("#formVac").addEventListener("submit", e => {
   if (fin < ini) { ok.textContent = "La fecha de regreso no puede ser antes de la salida."; return; }
   local.vac = local.vac || [];
   local.vac.push({ id: uid("v"), bid: b.id, nombre: b.nombre, tienda: sede(b.grupo)?.nombre || "Rotantes", ini, fin, nota: $("#vacNota").value.trim() });
-  cambio(); pintarVac(); e.target.reset(); ok.textContent = `Vacaciones de ${b.nombre.split(" ")[0]} registradas.`;
+  cambio(); pintarVac(true); e.target.reset(); ok.textContent = `Vacaciones de ${b.nombre.split(" ")[0]} registradas.`;
 });
 $("#vacDash").addEventListener("click", e => {
+  const f = e.target.closest("[data-vf]");
+  if (f) { vacFiltro = f.dataset.vf; pintarVac(true); return; }
+  const tg = e.target.closest("[data-vtog]");
+  if (tg) {
+    const bid = tg.dataset.vtog, abierta = tg.getAttribute("aria-expanded") === "true";
+    abierta ? vacCerradas.add(bid) : vacCerradas.delete(bid);
+    tg.setAttribute("aria-expanded", String(!abierta));
+    tg.closest(".vcard").querySelector(".vbody").classList.toggle("cerr", abierta);
+    return;
+  }
   const q = e.target.closest("[data-vdel]"); if (!q) return;
   const v = (local.vac || []).find(x => x.id === q.dataset.vdel); if (!v) return;
   confirmar("¿Quitar estas vacaciones?", `${v.nombre}: del ${largoFecha(v.ini)} al ${largoFecha(v.fin)}.`, "Quitar", () => { local.vac = local.vac.filter(x => x.id !== v.id); cambio(); pintarVac(); });
@@ -804,7 +839,7 @@ function ir(v) {
   $("#vSemana").hidden = S.vista !== "semana"; $("#vEquipo").hidden = S.vista !== "equipo"; $("#vEnviar").hidden = S.vista !== "enviar"; $("#vVac").hidden = S.vista !== "vac";
   if (location.hash.slice(1) !== S.vista) history.replaceState(null, "", "#" + S.vista);
   if (S.vista === "equipo") pintarEquipo();
-  if (S.vista === "vac") pintarVac();
+  if (S.vista === "vac") pintarVac(true);
   pintar(); scrollTo({ top: 0 });
 }
 const cambiarSemana = n => { S.key = claveDe(masDias(deClave(S.key), n * 7)); enlazar(); pintar(); };

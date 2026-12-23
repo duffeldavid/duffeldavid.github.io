@@ -396,6 +396,33 @@ table.sis{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeri
   .vper small{display:block;color:var(--ink2);font-size:12.5px;margin-top:2px;line-height:1.4}
   .vest{font-size:12px;font-weight:800;padding:5px 10px;border-radius:999px;background:rgba(110,80,52,.12);color:var(--vino);white-space:nowrap}
   .vest.ahora{background:var(--vino);color:#FFF8DC}
+  .vchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .vchip{border:1px solid var(--line2);background:rgba(255,255,255,.6);color:var(--ink2);border-radius:999px;padding:7px 13px;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:7px;transition:transform .2s,background .25s,color .25s,box-shadow .25s}
+  .vchip i{font-style:normal;font-size:11px;min-width:20px;padding:2px 6px;border-radius:999px;background:rgba(110,80,52,.12);color:var(--vino);text-align:center}
+  .vchip:hover{transform:translateY(-1px)}
+  .vchip:active{transform:scale(.95)}
+  .vchip[aria-pressed=true]{background:var(--vino);color:#FFF8DC;border-color:var(--vino);box-shadow:0 6px 16px -8px rgba(68,3,3,.5)}
+  .vchip[aria-pressed=true] i{background:rgba(255,248,220,.22);color:#FFF8DC}
+  .vcard{transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s}
+  .vcard:hover{transform:translateY(-3px);box-shadow:0 14px 30px -18px rgba(68,3,3,.45)}
+  .vhead{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;border-radius:12px}
+  .vhead:focus-visible{outline:2px solid var(--vino);outline-offset:3px}
+  .vchev{width:10px;height:10px;border-right:2px solid var(--ink3);border-bottom:2px solid var(--ink3);transform:rotate(45deg) translate(-2px,-2px);transition:transform .35s cubic-bezier(.2,.7,.2,1);flex:none;margin-left:4px}
+  .vhead[aria-expanded=false] .vchev{transform:rotate(-45deg)}
+  .vbar{height:6px;border-radius:999px;background:rgba(110,80,52,.12);margin-top:12px;overflow:hidden}
+  .vbar span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--c,#D6C29C),var(--vino));transform-origin:left center;transition:width .6s cubic-bezier(.2,.7,.2,1)}
+  .vbody{display:grid;grid-template-rows:1fr;transition:grid-template-rows .45s cubic-bezier(.2,.7,.2,1),opacity .35s}
+  .vbody.cerr{grid-template-rows:0fr;opacity:0}
+  .vbody>ol{min-height:0;overflow:hidden}
+  .vper li{transition:background .25s}
+  .vper li:hover{background:rgba(255,255,255,.45);border-radius:10px}
+  .vdash.go .vcard{animation:ventra .7s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:calc(var(--i,0) * 90ms + 120ms)}
+  .vdash.go .vbar span{animation:vcrece 1s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:calc(var(--i,0) * 90ms + 350ms)}
+  .vdash.go .vkpi div{animation:ventra .6s cubic-bezier(.2,.7,.2,1) backwards}
+  .vdash.go .vkpi div:nth-child(2){animation-delay:.08s}.vdash.go .vkpi div:nth-child(3){animation-delay:.16s}.vdash.go .vkpi div:nth-child(4){animation-delay:.24s}
+  @keyframes ventra{from{opacity:0;transform:translateY(14px) scale(.98);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+  @keyframes vcrece{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  @media (prefers-reduced-motion: reduce){.vdash *,.vdash *::before{animation:none!important;transition:none!important}}
   .vnota{margin:14px 0 0;font-size:12.5px;color:var(--ink3);line-height:1.5}
   @media (max-width:760px){
     .vkpi{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -678,6 +705,6 @@ table.sis{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeri
 })();
 </script>
 <script src="js/logo.js"></script>
-<script src="js/horarios.js?v=16"></script>
+<script src="js/horarios.js?v=17"></script>
 </body>
 </html>
