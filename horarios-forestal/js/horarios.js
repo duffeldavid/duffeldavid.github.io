@@ -97,7 +97,7 @@ function porDefecto() {
 function cargarLocal() { try { local = JSON.parse(localStorage.getItem(LS) || "null"); } catch (e) { local = null; } if (!local?.cfg) local = porDefecto(); }
 function leerBorrador() { try { const b = JSON.parse(localStorage.getItem(LSB) || "null"); if (b?.cfg && Array.isArray(b.bars)) { baseBorrador = b._base ?? null; delete b._base; local = b; pend = true; recuperado = true; } } catch (e) {} }
 function migrarPlantillas() { if (!S.cfg?.plantillas) return; S.cfg.plantillas = S.cfg.plantillas.filter(p => !/^(media|tarde)$/i.test(p.nombre.trim())).map(p => /^mañana$/i.test(p.nombre.trim()) ? { ...p, nombre: "Apertura" } : p); }
-function enlazar() { S.cfg = local.cfg; S.bars = local.bars; migrarPlantillas(); local.sem[S.key] = local.sem[S.key] || {}; S.sem = local.sem[S.key]; }
+function enlazar() { S.cfg = local.cfg; S.bars = local.bars; local.vac = local.vac || []; migrarPlantillas(); local.sem[S.key] = local.sem[S.key] || {}; S.sem = local.sem[S.key]; }
 function cambio() { if (!pend) baseV = V; pend = true; try { localStorage.setItem(LSB, JSON.stringify({ ...local, _base: baseV })); } catch (e) {} pintarGuardar(); }
 async function cargarNube() {
   try {
@@ -744,12 +744,51 @@ function aviso(txt, deshacer) {
 }
 
 // ── Vistas y eventos ──
+// ── Vacaciones: registro por barista (se guarda con el resto de los datos) ──
+const fechaISO = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+const deISO = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const largoFecha = s => { const d = deISO(s); return `${d.getDate()} de ${MESES_L[d.getMonth()]} de ${d.getFullYear()}`; };
+function estadoVac(v) {
+  const hoy = deISO(fechaISO(new Date())), ini = deISO(v.ini), fin = deISO(v.fin);
+  if (fin < hoy) return { k: "hecha", t: "Terminada" };
+  if (ini <= hoy) return { k: "ahora", t: "De vacaciones" };
+  const dias = Math.round((ini - hoy) / 864e5);
+  return { k: "", t: dias === 0 ? "Sale hoy" : dias === 1 ? "Sale mañana" : `Sale en ${dias} días` };
+}
+function pintarVac() {
+  if (!$("#vacBar")) return;
+  const sel = $("#vacBar").value;
+  $("#vacBar").innerHTML = ordenados().map(b => `<option value="${esc(b.id)}">${esc(b.nombre)} · ${esc(sede(b.grupo)?.nombre || "Rotantes")}</option>`).join("");
+  if (sel && barista(sel)) $("#vacBar").value = sel;
+  const lista = [...(local.vac || [])].sort((a, b) => a.ini.localeCompare(b.ini));
+  $("#vacLista").innerHTML = lista.length ? lista.map(v => {
+    const e = estadoVac(v), b = barista(v.bid), dias = Math.round((deISO(v.fin) - deISO(v.ini)) / 864e5) + 1;
+    return `<div class="vrow${e.k === "hecha" ? " hecha" : ""}"><span class="av" style="--c:${esc(b ? colorDe(b) : "#D6C29C")}">${esc(iniciales(v.nombre))}</span><div class="vtxt"><b>${esc(v.nombre)}</b><small>${esc(v.tienda || "")} · del ${largoFecha(v.ini)} al ${largoFecha(v.fin)} · ${dias} ${dias === 1 ? "día" : "días"}</small>${v.nota ? `<em>${esc(v.nota)}</em>` : ""}</div><span class="vest ${e.k}">${e.t}</span><button type="button" class="x" data-vdel="${esc(v.id)}" aria-label="Quitar vacaciones de ${esc(v.nombre)}">✕</button></div>`;
+  }).join("") : `<div class="vacio"><b>Sin vacaciones registradas</b>Agrega la primera con el formulario de arriba.</div>`;
+}
+$("#formVac").addEventListener("submit", e => {
+  e.preventDefault();
+  const b = barista($("#vacBar").value), ini = $("#vacIni").value, fin = $("#vacFin").value, ok = $("#okVac");
+  if (!b) { ok.textContent = "Elige un barista."; return; }
+  if (!ini || !fin) { ok.textContent = "Pon la fecha de salida y la de regreso."; return; }
+  if (fin < ini) { ok.textContent = "La fecha de regreso no puede ser antes de la salida."; return; }
+  local.vac = local.vac || [];
+  local.vac.push({ id: uid("v"), bid: b.id, nombre: b.nombre, tienda: sede(b.grupo)?.nombre || "Rotantes", ini, fin, nota: $("#vacNota").value.trim() });
+  cambio(); pintarVac(); e.target.reset(); ok.textContent = `Vacaciones de ${b.nombre.split(" ")[0]} registradas.`;
+});
+$("#vacLista").addEventListener("click", e => {
+  const q = e.target.closest("[data-vdel]"); if (!q) return;
+  const v = (local.vac || []).find(x => x.id === q.dataset.vdel); if (!v) return;
+  confirmar("¿Quitar estas vacaciones?", `${v.nombre}: del ${largoFecha(v.ini)} al ${largoFecha(v.fin)}.`, "Quitar", () => { local.vac = local.vac.filter(x => x.id !== v.id); cambio(); pintarVac(); });
+});
+
 function ir(v) {
-  S.vista = ["semana", "equipo", "enviar"].includes(v) ? v : "semana";
+  S.vista = ["semana", "equipo", "vac", "enviar"].includes(v) ? v : "semana";
   $$(".tabs button, .tabbar button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === S.vista));
-  $("#vSemana").hidden = S.vista !== "semana"; $("#vEquipo").hidden = S.vista !== "equipo"; $("#vEnviar").hidden = S.vista !== "enviar";
+  $("#vSemana").hidden = S.vista !== "semana"; $("#vEquipo").hidden = S.vista !== "equipo"; $("#vEnviar").hidden = S.vista !== "enviar"; $("#vVac").hidden = S.vista !== "vac";
   if (location.hash.slice(1) !== S.vista) history.replaceState(null, "", "#" + S.vista);
   if (S.vista === "equipo") pintarEquipo();
+  if (S.vista === "vac") pintarVac();
   pintar(); scrollTo({ top: 0 });
 }
 const cambiarSemana = n => { S.key = claveDe(masDias(deClave(S.key), n * 7)); enlazar(); pintar(); };
@@ -793,7 +832,7 @@ $("#cargaCopia").onchange = async e => {
   let d; try { d = JSON.parse(await f.text()); } catch (x) { $("#okCopia").textContent = "Ese archivo no es una copia válida."; return; }
   if (d?.app !== "horarios-forestal" || d.version !== 2 || !d.cfg || !Array.isArray(d.bars)) { $("#okCopia").textContent = "Ese archivo no es una copia de esta versión de Horarios."; return; }
   confirmar("¿Cargar esta copia?", "Reemplaza baristas, tiendas y horarios de este navegador.", "Cargar", () => {
-    local = { cfg: d.cfg, bars: d.bars, sem: d.sem || {} }; enlazar(); cambio(); guardarFirme(); pintarEquipo(); pintar(); $("#okCopia").textContent = "Copia cargada.";
+    local = { cfg: d.cfg, bars: d.bars, sem: d.sem || {}, vac: d.vac || [] }; enlazar(); cambio(); guardarFirme(); pintarEquipo(); pintar(); $("#okCopia").textContent = "Copia cargada.";
   });
 };
 

@@ -181,6 +181,7 @@ h1{margin:0;font-family:var(--fam);font-weight:800;font-size:clamp(46px,6vw,76px
     <nav class="tabs" aria-label="Secciones">
       <button type="button" data-v="semana" aria-pressed="true">Horario</button>
       <button type="button" data-v="equipo" aria-pressed="false">Equipo</button>
+      <button type="button" data-v="vac" aria-pressed="false">Vacaciones</button>
       <button type="button" data-v="enviar" aria-pressed="false">Enviar</button>
     </nav>
     <div class="guarda"><button type="button" class="link" id="btnDescartar" hidden>Descartar</button><button type="button" class="btn guardar" id="btnGuardar" disabled><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg><span>Guardado</span></button></div>
@@ -367,6 +368,44 @@ table.sis{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeri
 .sis th,.sis td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
 .sis th{position:sticky;top:0;background:#FBF4E4;color:var(--ink3);font-weight:700}
 </style>
+<section id="vVac" hidden>
+  <style>
+  .vacf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+  .vacf label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink2);font-weight:700;min-width:0}
+  .vacf .full{grid-column:1/-1}
+  .vacf .full.btn{justify-self:start}
+  .vrow{display:grid;grid-template-columns:40px minmax(0,1fr) auto 36px;gap:12px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+  .vrow:first-child{border-top:0}
+  .vrow.hecha{opacity:.55}
+  .vrow .av{width:40px;height:40px}
+  .vtxt{min-width:0}
+  .vtxt b{display:block;font-size:16px}
+  .vtxt small{display:block;color:var(--ink2);font-size:13px;margin-top:2px;line-height:1.4}
+  .vtxt em{display:block;font-style:normal;font-size:13px;color:var(--ink3);margin-top:2px}
+  .vest{font-size:12px;font-weight:800;padding:6px 11px;border-radius:999px;background:rgba(110,80,52,.12);color:var(--vino);white-space:nowrap}
+  .vest.ahora{background:var(--vino);color:#FFF8DC}
+  @media (max-width:640px){
+    .vacf{grid-template-columns:minmax(0,1fr)}
+    .vacf .full.btn{justify-self:stretch}
+    .vrow{grid-template-columns:36px minmax(0,1fr) 32px;gap:10px}
+    .vrow .av{width:36px;height:36px}
+    .vrow .vest{grid-column:2;justify-self:start}
+  }
+  </style>
+  <h1>Vacaciones</h1><p class="sub">Registra cuándo sale cada barista de vacaciones. Recuerda tocar «Guardar cambios».</p>
+  <div class="grid-eq">
+    <div class="tarjeta vidrio" style="grid-column:1/-1"><h2>Nueva vacación</h2><p>Elige al barista y las fechas de salida y de regreso.</p>
+      <form id="formVac" class="vacf">
+        <label class="full">Barista<select class="campo" id="vacBar" required></select></label>
+        <label>Sale de vacaciones<input class="campo" type="date" id="vacIni" required></label>
+        <label>Regresa<input class="campo" type="date" id="vacFin" required></label>
+        <label class="full">Nota (opcional)<input class="campo" id="vacNota" maxlength="60" placeholder="Ej.: viaje a Cartagena" autocomplete="off"></label>
+        <button class="btn pri full" type="submit">Agregar vacaciones</button>
+      </form>
+      <p class="ok" id="okVac"></p></div>
+    <div class="tarjeta vidrio" style="grid-column:1/-1"><h2>Registro</h2><p>Ordenado por fecha de salida. Se quitan con la ✕.</p><div id="vacLista"></div></div>
+  </div>
+</section>
 <section id="vEnviar" hidden>
   <h1>Enviar</h1><p class="sub" id="envRango"></p>
   <div class="env">
@@ -576,7 +615,7 @@ table.sis{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeri
   .tiendas button{flex:none}
   .herr{margin-top:18px}
   .estado{margin-left:0;width:100%}
-  .tabbar{display:grid;grid-template-columns:repeat(3,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;padding:6px 10px calc(6px + env(safe-area-inset-bottom,0));background:rgba(245,238,220,.72);backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);border-top:.5px solid rgba(60,40,10,.14)}
+  .tabbar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;padding:6px 10px calc(6px + env(safe-area-inset-bottom,0));background:rgba(245,238,220,.72);backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);border-top:.5px solid rgba(60,40,10,.14)}
   .tabbar button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:50px;justify-content:center;color:var(--ink3);font-size:11px;font-weight:700;transition:color .2s,transform .2s var(--ease)}
   .tabbar button:active{transform:scale(.92)}
   .tabbar svg{width:25px;height:25px}
@@ -589,6 +628,7 @@ table.sis{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeri
 <nav class="tabbar" aria-label="Secciones">
   <button type="button" data-v="semana" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Horario</span></button>
   <button type="button" data-v="equipo" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2"/><circle cx="17" cy="9" r="2.6"/><path d="M16.2 14.2c2.5.2 4.2 1.9 4.8 4.8"/></svg><span>Equipo</span></button>
+  <button type="button" data-v="vac" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><span>Vacaciones</span></button>
   <button type="button" data-v="enviar" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 3.5 10 14M20.5 3.5l-6.5 17-3.6-6.9-6.9-3.6z"/></svg><span>Enviar</span></button>
 </nav>
 <div class="capa" id="capa" role="dialog" aria-modal="true" aria-labelledby="hojaTit"><div class="hoja" id="hoja"></div></div>
@@ -622,6 +662,6 @@ table.sis{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeri
 })();
 </script>
 <script src="js/logo.js"></script>
-<script src="js/horarios.js?v=14"></script>
+<script src="js/horarios.js?v=15"></script>
 </body>
 </html>
