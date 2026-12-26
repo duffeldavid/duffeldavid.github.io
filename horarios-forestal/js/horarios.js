@@ -706,27 +706,35 @@ function pintarSistema() {
   $("#tablaSis").innerHTML = f.length ? `<table class="sis"><thead><tr>${CAB_SIS.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>${f.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>` : `<p class="ayuda" style="padding:10px">Aún no hay horarios esta semana.</p>`;
 }
 function bajar(blob, nombre) { const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
-let blobImg = null, urlImg = null, tImg = 0;
+let urlImg = null, tImg = 0, genImg = 0;
 function programarImagen() { clearTimeout(tImg); tImg = setTimeout(hacerImagen, 250); }
+// Siempre dibuja con la semana y la tienda que se ven en pantalla en ese momento (nunca reutiliza una imagen vieja)
+async function imagenDe(sedeSel) {
+  const cv = await dibujarImagen(sedeSel);
+  return new Promise(r => cv.toBlob(r, "image/png"));
+}
 async function hacerImagen() {
   const ops = [{ id: "todas", nombre: "Todas las tiendas" }, ...sedes()];
   if (!ops.some(o => o.id === S.envSede)) S.envSede = "todas";
   $("#envSede").innerHTML = ops.map(o => `<button type="button" class="pill" data-es="${esc(o.id)}" aria-pressed="${o.id === S.envSede}">${o.color ? `<i style="background:${esc(o.color)}"></i>` : ""}${esc(o.nombre)}</button>`).join("");
   $("#envRango").textContent = `Semana ${rangoTxt(S.key, true)}.`;
   $("#texto").value = textoWA(S.envSede); pintarWa(); pintarSistema();
-  const cv = await dibujarImagen(S.envSede);
-  cv.toBlob(b => { if (!b) return; blobImg = b; if (urlImg) URL.revokeObjectURL(urlImg); urlImg = URL.createObjectURL(b); $("#imgHorario").src = urlImg; }, "image/png");
+  const id = ++genImg;
+  const b = await imagenDe(S.envSede);
+  if (id !== genImg || !b) return; // ya hay una generación más nueva
+  if (urlImg) URL.revokeObjectURL(urlImg); urlImg = URL.createObjectURL(b); $("#imgHorario").src = urlImg;
 }
 async function enviarImagen() {
-  if (!blobImg) { await hacerImagen(); await new Promise(r => setTimeout(r, 400)); }
-  if (!blobImg) return;
-  const nombre = `Horario Forestal ${rangoTxt(S.key).replace(/[^\p{L}\p{N} -]/gu, "")}${S.envSede !== "todas" ? " " + (sede(S.envSede)?.nombre || "") : ""}.png`.replace(/\s+/g, " ");
-  const file = new File([blobImg], nombre, { type: "image/png" });
+  const sem = S.key, sedeSel = S.envSede;
+  const b = await imagenDe(sedeSel);
+  if (!b) return;
+  const nombre = `Horario Forestal ${rangoTxt(sem).replace(/[^\p{L}\p{N} -]/gu, "")}${sedeSel !== "todas" ? " " + (sede(sedeSel)?.nombre || "") : ""}.png`.replace(/\s+/g, " ");
+  const file = new File([b], nombre, { type: "image/png" });
   if (navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file], title: "Horario Forestal" }); $("#okImg").textContent = "Listo, enviada."; return; }
     catch (e) { if (e?.name === "AbortError") return; }
   }
-  bajar(blobImg, nombre); $("#okImg").textContent = "Imagen descargada. Adjúntala en el grupo de WhatsApp.";
+  bajar(b, nombre); $("#okImg").textContent = "Imagen descargada. Adjúntala en el grupo de WhatsApp.";
 }
 const miWa = () => { try { return (localStorage.getItem("hf-wa") || "").replace(/\D/g, ""); } catch (e) { return ""; } };
 function pintarWa() {
