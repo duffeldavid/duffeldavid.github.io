@@ -249,7 +249,7 @@ function htmlFila(b, d) {
   let der;
   if (!c) der = `<span class="qacc"><span class="masm">+ Horario</span><span class="qdesc" data-qd="${esc(b.id)}" data-d="${d}" role="button">Descanso</span></span>`;
   else if (c.t === "desc" || c.t === "vac") der = `<span class="descm">${c.t === "vac" ? "Vacaciones" : "Descanso"}</span>`;
-  else { const s = sede(c.sede); der = `<span class="tr" style="--c:${esc(s?.color || "#D6C29C")}">${c.tramos.map(t => `<b>${hh(t.ini)} – ${hh(t.fin)}</b>`).join("")}${c.sede !== b.grupo && s ? `<small>en ${esc(s.nombre)}</small>` : ""}</span>`; }
+  else { const s = sede(c.sede); der = `<span class="tr" style="--c:${esc(s?.color || "#D6C29C")}">${(c.tramos || []).map(t => `<b>${hh(t.ini)} – ${hh(t.fin)}</b>`).join("")}${c.sede !== b.grupo && s ? `<small>en ${esc(s.nombre)}</small>` : ""}</span>`; }
   return `<div class="mrow${S.filtro !== "todas" && c?.t === "w" && c.sede !== S.filtro ? " fuera" : ""}">
     <button type="button" class="av" data-sem="${esc(b.id)}" style="--c:${esc(colorDe(b))}" aria-label="Ver la semana de ${esc(b.nombre)}">${esc(iniciales(b.nombre))}</button>
     <button type="button" class="mdia" data-b="${esc(b.id)}" data-d="${d}" aria-label="Editar ${esc(b.nombre)}, ${DIAS_L[d]}">
@@ -404,14 +404,14 @@ function abrirAlta(gid) {
 
 // ── La semana de un barista ──
 function textoBarista(b) {
-  return `*Tu horario Forestal · ${b.nombre}*\nSemana ${rangoTxt(S.key, true)}\n` + SEMANA.map(i => { const c = celda(b.id, i), f = fechaDe(i); return `\n*${DIAS_L[i]} ${f.getDate()}:* ${!c ? "sin asignar" : c.t === "desc" ? "Descanso" : c.t === "vac" ? "Vacaciones" : `${c.tramos.map(t => `${hh(t.ini)}–${hh(t.fin)}`).join(" y ")} · ${sede(c.sede)?.nombre || ""}`}`; }).join("") + `\n\nTotal: ${fmtHoras(horasDe(b.id).h)} h`;
+  return `*Tu horario Forestal · ${b.nombre}*\nSemana ${rangoTxt(S.key, true)}\n` + SEMANA.map(i => { const c = celda(b.id, i), f = fechaDe(i); return `\n*${DIAS_L[i]} ${f.getDate()}:* ${!c ? "sin asignar" : c.t === "desc" ? "Descanso" : c.t === "vac" ? "Vacaciones" : `${(c.tramos || []).map(t => `${hh(t.ini)}–${hh(t.fin)}`).join(" y ")} · ${sede(c.sede)?.nombre || ""}`}`; }).join("") + `\n\nTotal: ${fmtHoras(horasDe(b.id).h)} h`;
 }
 function abrirSemana(bid) {
   const b = barista(bid), h = horasDe(bid), L = limite(), pct = Math.min(1, h.h / L), est = h.h > L + .05 ? "pasa" : Math.abs(h.h - L) < .05 ? "ok" : "";
   const R0 = 26, C = 2 * Math.PI * R0;
   abrir(`<div class="semcab" style="--c:${esc(colorDe(b))}"><span class="av grande">${esc(iniciales(b.nombre))}</span><div><h2 id="hojaTit">${esc(b.nombre)}</h2><p class="sub" style="margin:0">${sede(b.grupo)?.nombre || "Rotante"}, semana del ${rangoTxt(S.key)}</p></div>
       <svg class="anillo ${est}" viewBox="0 0 64 64"><circle cx="32" cy="32" r="${R0}"/><circle cx="32" cy="32" r="${R0}" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - pct)}"/><text x="32" y="31">${fmtHoras(h.h)}</text><text x="32" y="44" class="t2">de ${L} h</text></svg></div>
-    <div class="semlista">${SEMANA.map(i => { const c = celda(bid, i), f = fechaDe(i), s = sede(c?.sede); return `<button type="button" class="semd" data-b="${esc(bid)}" data-d="${i}" style="--c:${esc(s?.color || "#D6C29C")}"><span class="sd"><small>${DIAS[i]}</small><b>${f.getDate()}</b></span><span class="sx">${!c ? `<em>Sin asignar</em>` : (c.t === "desc" || c.t === "vac") ? `<span class="descm">${c.t === "vac" ? "Vacaciones" : "Descanso"}</span>` : `<b>${c.tramos.map(t => `${hh(t.ini)} – ${hh(t.fin)}`).join("<br>")}</b><small><i></i>${esc(s?.nombre || "")}, ${fmtHoras(horasCelda(c))} h</small>`}</span>${c?.t === "w" ? lineaTiempo(c) : ""}</button>`; }).join("")}</div>
+    <div class="semlista">${SEMANA.map(i => { const c = celda(bid, i), f = fechaDe(i), s = sede(c?.sede); return `<button type="button" class="semd" data-b="${esc(bid)}" data-d="${i}" style="--c:${esc(s?.color || "#D6C29C")}"><span class="sd"><small>${DIAS[i]}</small><b>${f.getDate()}</b></span><span class="sx">${!c ? `<em>Sin asignar</em>` : (c.t === "desc" || c.t === "vac") ? `<span class="descm">${c.t === "vac" ? "Vacaciones" : "Descanso"}</span>` : `<b>${(c.tramos || []).map(t => `${hh(t.ini)} – ${hh(t.fin)}`).join("<br>")}</b><small><i></i>${esc(s?.nombre || "")}, ${fmtHoras(horasCelda(c))} h</small>`}</span>${c?.t === "w" ? lineaTiempo(c) : ""}</button>`; }).join("")}</div>
     <div class="masop" style="margin-top:14px"><span class="lbl2">Datos del barista</span>
       <input class="campo" id="eNom" value="${esc(b.nombre)}" aria-label="Nombre">
       <select class="campo" id="eGrp" aria-label="Tienda">${opcionesGrupo(b.grupo)}</select>
@@ -520,7 +520,7 @@ MOVIL.addEventListener?.("change", () => pintar());
 function turnoHabitual(bid) {
   const cuenta = new Map();
   Object.values(local.sem || {}).forEach(sem => Object.values(sem?.[bid]?.dias || {}).forEach(c => {
-    if (c?.t === "w" && c.tramos?.length) { const k = JSON.stringify(c.tramos.map(t => ({ ini: t.ini, fin: t.fin }))); cuenta.set(k, (cuenta.get(k) || 0) + 1); }
+    if (c?.t === "w" && c.tramos?.length) { const k = JSON.stringify((c.tramos || []).map(t => ({ ini: t.ini, fin: t.fin }))); cuenta.set(k, (cuenta.get(k) || 0) + 1); }
   }));
   if (!cuenta.size) return null;
   return JSON.parse([...cuenta.entries()].sort((a, b) => b[1] - a[1])[0][0]);
@@ -687,7 +687,7 @@ function textoWA(fs) {
   const bs = grupos(fs).flatMap(g => g.bars);
   SEMANA.forEach(i => {
     const f = fechaDe(i), lin = [], desc = [], vac = [];
-    bs.forEach(b => { const c = celda(b.id, i); if (!c) return; if (c.t === "desc") return desc.push(b.nombre.split(" ")[0]); if (c.t === "vac") return vac.push(b.nombre.split(" ")[0]); if (fs !== "todas" && c.sede !== fs) return; lin.push(`${b.nombre} · ${c.tramos.map(t => `${hh(t.ini)}–${hh(t.fin)}`).join(" y ")}${fs === "todas" && c.sede !== b.grupo ? ` (${sede(c.sede)?.nombre || ""})` : ""}${c.nota ? ` · ${c.nota}` : ""}`); });
+    bs.forEach(b => { const c = celda(b.id, i); if (!c) return; if (c.t === "desc") return desc.push(b.nombre.split(" ")[0]); if (c.t === "vac") return vac.push(b.nombre.split(" ")[0]); if (fs !== "todas" && c.sede !== fs) return; lin.push(`${b.nombre} · ${(c.tramos || []).map(t => `${hh(t.ini)}–${hh(t.fin)}`).join(" y ")}${fs === "todas" && c.sede !== b.grupo ? ` (${sede(c.sede)?.nombre || ""})` : ""}${c.nota ? ` · ${c.nota}` : ""}`); });
     if (!lin.length && !desc.length && !vac.length) return;
     out += `\n*${DIAS_L[i]} ${f.getDate()}*\n${lin.join("\n")}${desc.length ? `${lin.length ? "\n" : ""}_Descanso: ${desc.join(", ")}_` : ""}${vac.length ? `${lin.length || desc.length ? "\n" : ""}_Vacaciones: ${vac.join(", ")}_` : ""}\n`;
   });
@@ -701,7 +701,7 @@ function filasSistema(fs) {
     if (!c) return;
     if (c.t === "desc") return out.push([g.id === ROT ? "Rotante" : g.nombre, b.nombre, f, DIAS_L[i], c.t === "vac" ? "Vacaciones" : "Descanso", "", ""]);
     if (fs !== "todas" && c.sede !== fs) return;
-    c.tramos.forEach(t => out.push([sede(c.sede)?.nombre || "", b.nombre, f, DIAS_L[i], hh(t.ini), hh(t.fin), fmtHoras(duracion(t.ini, t.fin))]));
+    (c.tramos || []).forEach(t => out.push([sede(c.sede)?.nombre || "", b.nombre, f, DIAS_L[i], hh(t.ini), hh(t.fin), fmtHoras(duracion(t.ini, t.fin))]));
   })));
   return out;
 }
@@ -729,7 +729,7 @@ async function hacerImagen() {
   if (!ops.some(o => o.id === S.envSede)) S.envSede = "todas";
   $("#envSede").innerHTML = ops.map(o => `<button type="button" class="pill" data-es="${esc(o.id)}" aria-pressed="${o.id === S.envSede}">${o.color ? `<i style="background:${esc(o.color)}"></i>` : ""}${esc(o.nombre)}</button>`).join("");
   $("#envRango").textContent = `Semana ${rangoTxt(S.key, true)}.`;
-  $("#texto").value = textoWA(S.envSede); pintarWa(); pintarSistema();
+  try { $("#texto").value = textoWA(S.envSede); pintarWa(); pintarSistema(); } catch (e) { console.error(e); } // un dato raro no debe impedir dibujar la imagen
   const clave = S.key, id = ++genImg, img = $("#imgHorario");
   img.removeAttribute("src"); img.alt = "Generando la imagen…"; // nunca dejar a la vista una semana anterior
   $("#okImg").textContent = "";
