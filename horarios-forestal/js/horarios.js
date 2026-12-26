@@ -41,6 +41,9 @@ const horasCelda = c => c?.t === "w" ? (c.tramos || []).reduce((n, t) => n + dur
 const MOVIL = matchMedia("(max-width: 899px)");
 const S = { dia: new Date().getDay(), cfg: null, bars: [], sem: {}, key: claveDe(domingoDe(new Date())), filtro: "todas", vista: "semana", envSede: "todas" };
 try { const f = localStorage.getItem("hf2-filtro"); if (f) S.filtro = f; } catch (e) {}
+// La semana elegida se recuerda en esta pestaña: recargar o volver de Enviar no la cambia a la actual
+try { const k = sessionStorage.getItem("hf-semana"); if (k && /^\d{4}-\d{2}-\d{2}$/.test(k)) S.key = k; } catch (e) {}
+const fijarSemana = k => { S.key = k; try { sessionStorage.setItem("hf-semana", k); } catch (e) {} };
 const sedes = () => S.cfg?.sedes || [];
 const sede = id => sedes().find(s => s.id === id);
 const plantillas = () => S.cfg?.plantillas || [];
@@ -501,7 +504,7 @@ $("#vista").addEventListener("contextmenu", e => { if (e.target.closest(".bloque
 function cambiarDia(n) {
   if (!n) return;
   let d = S.dia + n;
-  if (d < 0 || d > 6) { S.key = claveDe(masDias(deClave(S.key), d < 0 ? -7 : 7)); enlazar(); d = (d + 7) % 7; }
+  if (d < 0 || d > 6) { fijarSemana(claveDe(masDias(deClave(S.key), d < 0 ? -7 : 7))); enlazar(); d = (d + 7) % 7; }
   S.dia = d; pintar();
   requestAnimationFrame(() => requestAnimationFrame(() => { const l = $("#mlista"); if (l) { l.classList.add(n > 0 ? "entra-der" : "entra-izq"); } const b = $(`#mdias [data-dia="${S.dia}"]`); b?.scrollIntoView({ inline: "center", block: "nearest" }); }));
 }
@@ -863,12 +866,12 @@ function ir(v) {
   if (S.vista === "vac") pintarVac(true);
   pintar(); scrollTo({ top: 0 });
 }
-const cambiarSemana = n => { S.key = claveDe(masDias(deClave(S.key), n * 7)); enlazar(); pintar(); };
+const cambiarSemana = n => { fijarSemana(claveDe(masDias(deClave(S.key), n * 7))); enlazar(); pintar(); };
 $$(".tabs, .tabbar").forEach(t => t.addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) ir(b.dataset.v); }));
 addEventListener("hashchange", () => ir(location.hash.slice(1)));
 $("#antes").onclick = () => cambiarSemana(-1);
 $("#despues").onclick = () => cambiarSemana(1);
-$("#notaSem").addEventListener("click", e => { if (e.target.id === "irHoy") { S.key = claveDe(domingoDe(new Date())); S.dia = new Date().getDay(); enlazar(); pintarTabla.hecho = false; pintar(); } });
+$("#notaSem").addEventListener("click", e => { if (e.target.id === "irHoy") { fijarSemana(claveDe(domingoDe(new Date()))); S.dia = new Date().getDay(); enlazar(); pintarTabla.hecho = false; pintar(); } });
 $("#filtro").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (!b) return; S.filtro = b.dataset.f; try { localStorage.setItem("hf2-filtro", S.filtro); } catch (x) {} pintar(); });
 $("#copiarAnt").onclick = copiarAnterior;
 $("#limpiar").onclick = vaciar;
