@@ -711,7 +711,13 @@ function programarImagen() { clearTimeout(tImg); tImg = setTimeout(hacerImagen, 
 // Siempre dibuja con la semana y la tienda que se ven en pantalla en ese momento (nunca reutiliza una imagen vieja)
 async function imagenDe(sedeSel) {
   const cv = await dibujarImagen(sedeSel);
-  return new Promise(r => cv.toBlob(r, "image/png"));
+  const b = await new Promise(r => cv.toBlob(r, "image/png"));
+  if (b) return b;
+  // Algunos navegadores no logran exportar un lienzo tan alto (p. ej. «Todas las tiendas»): se reduce a la mitad
+  const chico = document.createElement("canvas");
+  chico.width = Math.round(cv.width / 2); chico.height = Math.round(cv.height / 2);
+  chico.getContext("2d").drawImage(cv, 0, 0, chico.width, chico.height);
+  return new Promise(r => chico.toBlob(r, "image/png"));
 }
 async function hacerImagen() {
   const ops = [{ id: "todas", nombre: "Todas las tiendas" }, ...sedes()];
@@ -719,15 +725,20 @@ async function hacerImagen() {
   $("#envSede").innerHTML = ops.map(o => `<button type="button" class="pill" data-es="${esc(o.id)}" aria-pressed="${o.id === S.envSede}">${o.color ? `<i style="background:${esc(o.color)}"></i>` : ""}${esc(o.nombre)}</button>`).join("");
   $("#envRango").textContent = `Semana ${rangoTxt(S.key, true)}.`;
   $("#texto").value = textoWA(S.envSede); pintarWa(); pintarSistema();
-  const id = ++genImg;
-  const b = await imagenDe(S.envSede);
-  if (id !== genImg || !b) return; // ya hay una generación más nueva
-  if (urlImg) URL.revokeObjectURL(urlImg); urlImg = URL.createObjectURL(b); $("#imgHorario").src = urlImg;
+  const id = ++genImg, img = $("#imgHorario");
+  img.removeAttribute("src"); img.alt = "Generando la imagen…"; // nunca dejar a la vista una semana anterior
+  $("#okImg").textContent = "";
+  let b = null;
+  try { b = await imagenDe(S.envSede); } catch (e) { b = null; }
+  if (id !== genImg) return; // ya hay una generación más nueva
+  if (!b) { $("#okImg").textContent = "No se pudo generar la imagen. Toca la tienda otra vez."; return; }
+  if (urlImg) URL.revokeObjectURL(urlImg); urlImg = URL.createObjectURL(b); img.src = urlImg; img.alt = "Imagen del horario de la semana";
 }
 async function enviarImagen() {
   const sem = S.key, sedeSel = S.envSede;
-  const b = await imagenDe(sedeSel);
-  if (!b) return;
+  let b = null;
+  try { b = await imagenDe(sedeSel); } catch (e) { b = null; }
+  if (!b) { $("#okImg").textContent = "No se pudo generar la imagen. Toca de nuevo."; return; }
   const nombre = `Horario Forestal ${rangoTxt(sem).replace(/[^\p{L}\p{N} -]/gu, "")}${sedeSel !== "todas" ? " " + (sede(sedeSel)?.nombre || "") : ""}.png`.replace(/\s+/g, " ");
   const file = new File([b], nombre, { type: "image/png" });
   if (navigator.canShare?.({ files: [file] })) {
