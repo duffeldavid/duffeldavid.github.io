@@ -589,8 +589,9 @@ const vidrio = (c, x, y, w, h, r, tono) => { c.save(); rr(c, x, y, w, h, r); c.c
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); };
 let fuentesOk = null;
 const cargarFuentes = () => fuentesOk ||= Promise.all([`900 30px ${LATO}`, `700 30px ${LATO}`, `400 30px ${LATO}`].map(f => document.fonts.load(f).catch(() => {})));
-async function dibujarImagen(fs) {
+async function dibujarImagen(fs, clave = S.key) {
   await cargarFuentes();
+  if (clave !== S.key) return null; // cambió la semana mientras se preparaba: no dibujar una semana distinta
   const LH = ((LOGO()?.vb?.[3] / LOGO()?.vb?.[2]) || 0.4) * 180;
   const gs = grupos(fs), filas = gs.reduce((n, g) => n + g.bars.length, 0);
   const W = 2000, pad = 50, bW = 330, colW = (W - pad * 2 - bW) / 14, filaH = 88, bandH = 84, HDR = 112;
@@ -709,8 +710,9 @@ function bajar(blob, nombre) { const u = URL.createObjectURL(blob), a = document
 let urlImg = null, tImg = 0, genImg = 0;
 function programarImagen() { clearTimeout(tImg); tImg = setTimeout(hacerImagen, 250); }
 // Siempre dibuja con la semana y la tienda que se ven en pantalla en ese momento (nunca reutiliza una imagen vieja)
-async function imagenDe(sedeSel) {
-  const cv = await dibujarImagen(sedeSel);
+async function imagenDe(sedeSel, clave = S.key) {
+  const cv = await dibujarImagen(sedeSel, clave);
+  if (!cv) return null;
   const b = await new Promise(r => cv.toBlob(r, "image/png"));
   if (b) return b;
   // Algunos navegadores no logran exportar un lienzo tan alto (p. ej. «Todas las tiendas»): se reduce a la mitad
@@ -725,19 +727,19 @@ async function hacerImagen() {
   $("#envSede").innerHTML = ops.map(o => `<button type="button" class="pill" data-es="${esc(o.id)}" aria-pressed="${o.id === S.envSede}">${o.color ? `<i style="background:${esc(o.color)}"></i>` : ""}${esc(o.nombre)}</button>`).join("");
   $("#envRango").textContent = `Semana ${rangoTxt(S.key, true)}.`;
   $("#texto").value = textoWA(S.envSede); pintarWa(); pintarSistema();
-  const id = ++genImg, img = $("#imgHorario");
+  const clave = S.key, id = ++genImg, img = $("#imgHorario");
   img.removeAttribute("src"); img.alt = "Generando la imagen…"; // nunca dejar a la vista una semana anterior
   $("#okImg").textContent = "";
   let b = null;
-  try { b = await imagenDe(S.envSede); } catch (e) { b = null; }
-  if (id !== genImg) return; // ya hay una generación más nueva
+  try { b = await imagenDe(S.envSede, clave); } catch (e) { b = null; }
+  if (id !== genImg || clave !== S.key) return; // ya hay una generación más nueva o cambió la semana
   if (!b) { $("#okImg").textContent = "No se pudo generar la imagen. Toca la tienda otra vez."; return; }
   if (urlImg) URL.revokeObjectURL(urlImg); urlImg = URL.createObjectURL(b); img.src = urlImg; img.alt = "Imagen del horario de la semana";
 }
 async function enviarImagen() {
   const sem = S.key, sedeSel = S.envSede;
   let b = null;
-  try { b = await imagenDe(sedeSel); } catch (e) { b = null; }
+  try { b = await imagenDe(sedeSel, sem); } catch (e) { b = null; }
   if (!b) { $("#okImg").textContent = "No se pudo generar la imagen. Toca de nuevo."; return; }
   const nombre = `Horario Forestal ${rangoTxt(sem).replace(/[^\p{L}\p{N} -]/gu, "")}${sedeSel !== "todas" ? " " + (sede(sedeSel)?.nombre || "") : ""}.png`.replace(/\s+/g, " ");
   const file = new File([b], nombre, { type: "image/png" });
